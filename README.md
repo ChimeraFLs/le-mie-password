@@ -3,7 +3,7 @@
 Il quaderno digitale delle password, pensato per chi ha poca dimestichezza con la tecnologia:
 semplice come carta e penna, ma chiuso a chiave, con ricerca, stampa e copia di sicurezza.
 
-**Indirizzo dell'app:** https://NOME-UTENTE.github.io/le-mie-password/
+**Indirizzo dell'app:** https://chimeraFLs.github.io/le-mie-password/
 <!-- Sostituisci NOME-UTENTE con il tuo nome utente GitHub. -->
 
 ## Cosa fa
