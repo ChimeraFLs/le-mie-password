@@ -37,7 +37,8 @@ per questo l'app propone di stampare un foglio di emergenza.
 - **L'app crea da sola il PDF** con il pulsante «SCARICA IL PDF»: non serve la finestra di stampa
   del browser e il risultato è uguale su computer, telefono e tablet. Sul computer il PDF va nella
   cartella Download; sul telefono si apre «Condividi», da cui si può stampare o salvare
-  (con Firefox per Android, che non ha «Condividi» per i file, il PDF va nei Download).
+  Con Firefox per Android, che non sa scaricare i file creati dalla pagina, il PDF si apre invece
+  in una nuova scheda: da lì si salva con il pulsante di download (con il nome giusto) o si stampa.
   Se il PDF non arriva, il pulsante «APRI IL PDF» lo mostra nel browser, da cui si può stampare.
   Il PDF si crea anche senza Internet.
 - **Nome del file PDF:** `Il mio quaderno delle password - AAAA-MM-GG.pdf`, con la data della stampa
@@ -78,6 +79,8 @@ e non sostituisce la copia di sicurezza digitale.
 1. Caricati i nuovi file aggiornati, alla successiva apertura l'app mostra «È disponibile un aggiornamento»: basta toccare AGGIORNA.
 
 I quaderni salvati sui dispositivi non vengono toccati dagli aggiornamenti.
+Chi modifica il codice deve cambiare il numero `VERSION` in `sw.js`, altrimenti i dispositivi
+continuano a usare la versione precedente.
 
 ## Componenti esterni
 

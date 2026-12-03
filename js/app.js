@@ -1,7 +1,7 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.4.4';
+  const VERSION = '0.4.5';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
@@ -191,6 +191,7 @@
   function go(screen, extra) {
     Object.assign(S, { err: '' }, extra || {});
     S.screen = screen;
+    if ((screen === 'print' || screen === 'emergency') && isFirefoxAndroid()) loadPdfLib().catch(() => {});
     render(true);
     window.scrollTo(0, 0);
   }
@@ -392,16 +393,20 @@
 
     printDone: () => {
       const pr = S.pr, n = pr.printedIds.length;
-      const where = pr.how === 'shared' ? 'Hai scelto dove mandare il PDF' : 'Il PDF è nella cartella <strong>Download</strong>';
+      const opened = pr.how === 'opened';
+      const where = opened ? 'Il PDF si è aperto in una nuova scheda' : pr.how === 'shared' ? 'Hai scelto dove mandare il PDF' : 'Il PDF è nella cartella <strong>Download</strong>';
+      const steps = opened
+        ? '<li>Nella scheda del PDF tocca il pulsante di <strong>download</strong> per salvarlo, oppure stampalo dal menu di Firefox.</li><li>Controlla che i fogli si leggano bene.</li><li><strong>Cancella il PDF</strong> dai Download: non ha una chiave, chiunque lo trovi può leggerlo.</li>'
+        : '<li>Apri il PDF e stampalo.</li><li>Controlla che i fogli si leggano bene.</li><li><strong>Cancella il PDF</strong>: non ha una chiave, chiunque lo trovi può leggerlo.</li>';
       return '<div class="wrap" style="padding-top:2rem"><div class="logo" style="background:var(--blue-soft);color:var(--blue)">' + I.print(48) + '</div>' +
         '<h1 class="center">Ora stampa il PDF</h1>' +
         '<div class="card stack" style="gap:0.4rem"><span>' + where + ':</span><strong style="word-break:break-word">' + esc(pr.fileName || '') + '</strong>' +
         '<span class="muted">' + pr.pages + (pr.pages === 1 ? ' foglio' : ' fogli') + ' A4 · ' + n + (n === 1 ? ' voce' : ' voci') + '</span></div>' +
-        '<ol style="margin:0;padding-left:1.4rem;line-height:1.5"><li>Apri il PDF e stampalo.</li><li>Controlla che i fogli si leggano bene.</li><li><strong>Cancella il PDF</strong>: non ha una chiave, chiunque lo trovi può leggerlo.</li></ol>' +
+        '<ol style="margin:0;padding-left:1.4rem;line-height:1.5">' + steps + '</ol>' +
         '<h2 class="center" style="margin-top:0.5rem">Hai stampato il PDF? I fogli sono usciti bene?</h2>' +
         '<button class="btn primary block" data-act="printOk">' + I.check(26) + 'SÌ, LI HO IN MANO</button>' +
         '<button class="btn dark block" data-act="printRetry">No, rifai il PDF</button>' +
-        '<div class="card stack" style="gap:0.5rem"><strong>Il PDF non è arrivato?</strong><span class="muted">Aprilo qui: si vede nel browser e da lì puoi stamparlo (menu del browser → Stampa).</span>' +
+        '<div class="card stack" style="gap:0.5rem"><strong>' + (opened ? 'Il PDF non si è aperto o hai chiuso la scheda?' : 'Il PDF non è arrivato?') + '</strong><span class="muted">Aprilo qui: si vede nel browser e da lì puoi salvarlo o stamparlo.</span>' +
         '<button class="btn" data-act="printOpen">' + I.print() + 'APRI IL PDF</button></div>' +
         '<div class="card stack" style="gap:0.4rem"><strong>Dopo il «Sì»</strong><span class="muted">Le voci stampate non saranno più segnate «Da stampare».</span><span class="muted">Metti i fogli nuovi nel quaderno e cancella a penna le vecchie password.</span></div></div>';
     },
@@ -586,12 +591,17 @@
   const fileSafe = (t) => String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
 
   const isFirefoxAndroid = () => /Android/i.test(navigator.userAgent) && /(Firefox|FxiOS|Focus)\//i.test(navigator.userAgent);
-  /** Piano B: apre il PDF nel lettore del browser, da cui si può stampare. */
-  function openPdf(blob) {
+  /* Firefox per Android non sa scaricare i file creati dalla pagina (apre una scheda vuota
+     «about:blank» e non salva nulla). Lì il PDF si apre nel lettore di Firefox, che lo salva
+     con il suo pulsante di download e lo stampa. Il nome del file va in fondo all'indirizzo
+     (#filename=…): il lettore di Firefox lo usa al posto di «document.pdf». */
+  function openPdf(blob, name) {
     const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-    const w = window.open(url, '_blank');
-    if (!w) location.href = url;
-    setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
+    const full = url + '#filename=' + encodeURIComponent(name || 'documento.pdf');
+    const w = window.open(full, '_blank');
+    if (!w) location.href = full;
+    setTimeout(() => URL.revokeObjectURL(url), 30 * 60000);
+    return 'opened';
   }
   /** Consegna un file: sul telefono apre «Condividi» (salva, stampa, ecc.), sul computer lo scarica. */
   async function deliverFile(blob, name, shareTitle) {
@@ -605,17 +615,8 @@
     } catch (e) {
       if (e && e.name === 'AbortError') return 'aborted';
     }
-    /* Firefox per Android non sa scaricare i file creati dalla pagina (apre una scheda vuota
-       «about:blank» e non salva nulla): a lui il file si consegna «dentro» il collegamento. */
-    if (isFirefoxAndroid()) {
-      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
-      const a = document.createElement('a');
-      a.href = url; a.download = name; a.style.display = 'none';
-      document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
-      return 'downloaded';
-    }
-    /* Negli altri browser il file viene passato come «dati da salvare» e non come PDF: così Firefox
-       sul computer lo salva nei Download invece di aprirlo nel suo lettore di PDF. */
+    /* Il file viene passato come «dati da salvare» e non come PDF: così Firefox sul computer lo
+       salva nei Download invece di aprirlo nel suo lettore di PDF. */
     const data = new Blob([blob], { type: 'application/octet-stream' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(data); a.download = name; a.rel = 'noopener'; a.style.display = 'none';
@@ -815,7 +816,7 @@
         S.err = 'Non sono riuscito a preparare il PDF. Riprova; se non va, ricarica la pagina.'; return render();
       }
       pr.printedIds = list.map((e) => e.uuid); pr.fileName = name; pr.pages = out.pages; pr.blob = out.blob;
-      const how = await deliverFile(out.blob, name, 'Il mio quaderno delle password');
+      const how = isFirefoxAndroid() ? openPdf(out.blob, name) : await deliverFile(out.blob, name, 'Il mio quaderno delle password');
       if (how === 'aborted') { toast('PDF non salvato.'); return; }
       pr.how = how;
       go('printDone');
@@ -829,14 +830,15 @@
       go('home');
     },
     printRetry: () => { S.pr.blob = null; go('print'); },
-    printOpen: () => { if (S.pr.blob) openPdf(S.pr.blob); },
+    printOpen: () => { if (S.pr.blob) openPdf(S.pr.blob, S.pr.fileName); },
     async printEmergency() {
       const name = fileSafe('Foglio di emergenza - Le mie password - ' + isoDay()) + '.pdf';
       try {
         await loadPdfLib();
         const out = window.LMPPdf.emergency({ title: name.replace(/\.pdf$/, ''), stamp: printStamp(), address: location.href.split('#')[0] });
-        const how = await deliverFile(out.blob, name, 'Foglio di emergenza');
+        const how = isFirefoxAndroid() ? openPdf(out.blob, name) : await deliverFile(out.blob, name, 'Foglio di emergenza');
         if (how === 'downloaded') toast('PDF salvato nei Download: ' + name);
+        else if (how === 'opened') toast('Il PDF si è aperto in una nuova scheda: da lì puoi salvarlo o stamparlo.');
         else if (how === 'aborted') toast('PDF non salvato.');
       } catch (e) {
         toast('Non sono riuscito a preparare il PDF. Riprova.');
