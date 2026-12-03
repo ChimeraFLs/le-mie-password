@@ -72,9 +72,7 @@ p { margin: 0; line-height: 1.45; }
 .btn svg { flex: none; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .link { background: none; border: 0; color: var(--blue); font-weight: 700; font-size: 1.05rem; min-height: 2.7rem; padding: 0; display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; }
-.iconbtn { width: 2.7rem; height: 2.7rem; border-radius: 0.7rem; border: 0; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
-.settingslink { align-self: center; color: var(--muted2); font-size: 1rem; margin-top: 0.3rem; }
-.settingslink .opt { color: var(--muted); }
+.iconbtn { width: 2.7rem; height: 2.7rem; border-radius: 0.7rem; border: 0; background: transparent; color: var(--muted2); display: inline-flex; align-items: center; justify-content: center; }
 .lockbtn { min-height: 2.7rem; padding: 0 0.8rem; border-radius: 0.7rem; border: 2px solid var(--ink); background: transparent; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem; }
 
 /* campi */
@@ -172,6 +170,9 @@ textarea.field { padding: 0.7rem 0.9rem; min-height: 5.5rem; resize: vertical; l
 .busy { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
 .bar { width: 80%; max-width: 320px; height: 0.8rem; border-radius: 0.4rem; background: var(--line); overflow: hidden; }
 .bar > i { display: block; height: 100%; width: 0; background: var(--brand); transition: width 0.15s; }
+@keyframes lmp-slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+.bar.indet > i { width: 35%; animation: lmp-slide 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bar.indet > i { animation: none; width: 100%; opacity: 0.5; } }
 .logo { width: 5.3rem; height: 5.3rem; border-radius: 1.3rem; background: var(--brand); display: flex; align-items: center; justify-content: center; margin: 0 auto; color: #fff; }
 
 /* messaggio breve */

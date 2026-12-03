@@ -1,9 +1,14 @@
 /* Le mie password - funzionamento senza Internet.
    Cambia VERSION a ogni aggiornamento: l'app mostrerà «È disponibile un aggiornamento». */
-const VERSION = 'lmp-0.3.5';
+const VERSION = 'lmp-0.4.0';
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/crypto-core.js', 'js/kdbx.js', 'js/words.js', 'js/app.js', 'js/argon2-worker.js',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css',
+  'js/vendor/hash-wasm-argon2.umd.min.js', 'js/crypto-core.js', 'js/kdbx.js', 'js/words.js', 'js/app.js', 'js/argon2-worker.js',
+  'fonts/atkinson-hyperlegible-next-latin-400-normal.woff2', 'fonts/atkinson-hyperlegible-next-latin-600-normal.woff2',
+  'fonts/atkinson-hyperlegible-next-latin-700-normal.woff2', 'fonts/atkinson-hyperlegible-next-latin-ext-400-normal.woff2',
+  'fonts/atkinson-hyperlegible-next-latin-ext-600-normal.woff2', 'fonts/atkinson-hyperlegible-next-latin-ext-700-normal.woff2',
+  'fonts/atkinson-hyperlegible-mono-latin-400-normal.woff2', 'fonts/atkinson-hyperlegible-mono-latin-700-normal.woff2',
+  'fonts/atkinson-hyperlegible-mono-latin-ext-400-normal.woff2', 'fonts/atkinson-hyperlegible-mono-latin-ext-700-normal.woff2',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 self.addEventListener('install', (e) => {

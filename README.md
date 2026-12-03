@@ -3,7 +3,7 @@
 Il quaderno digitale delle password, pensato per chi ha poca dimestichezza con la tecnologia:
 semplice come carta e penna, ma chiuso a chiave, con ricerca, stampa e copia di sicurezza.
 
-**Indirizzo dell'app:** https://chimerafls.github.io/le-mie-password/
+**Indirizzo dell'app:** https://chimeraFls.github.io/le-mie-password/
 <!-- Sostituisci NOME-UTENTE con il tuo nome utente GitHub. -->
 
 ## Cosa fa
@@ -39,6 +39,10 @@ per questo l'app propone di stampare un foglio di emergenza.
 | iPhone e iPad | Apri l'indirizzo con Safari → Condividi → Aggiungi alla schermata Home |
 | Android | Apri l'indirizzo con Chrome → menu ⋮ → Aggiungi a schermata Home → Installa |
 | Computer | Apri l'indirizzo con Edge o Chrome → Installa app |
+
+## Aggiornare l'app
+
+Alla successiva apertura l'app mostra «È disponibile un aggiornamento»: basta toccare AGGIORNA.
 
 I quaderni salvati sui dispositivi non vengono toccati dagli aggiornamenti.
 

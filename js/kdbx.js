@@ -20,7 +20,7 @@
     AESKDF: 'c9d9f39a628a4460bf740d08c18a4fea'
   };
   const SIG1 = 0x9AA2D903, SIG2 = 0xB54BFB67;
-  const DEFAULT_KDF = { type: 'id', memoryKiB: 32768, iterations: 3, parallelism: 2 };
+  const DEFAULT_KDF = { type: 'id', memoryKiB: 65536, iterations: 3, parallelism: 2 };
 
   class KdbxError extends Error {
     constructor(code, message) { super(message); this.code = code; }

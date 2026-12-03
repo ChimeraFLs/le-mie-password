@@ -1,7 +1,7 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.3.5 (prototipo)';
+  const VERSION = '0.4.0';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
@@ -105,8 +105,17 @@
     return new Promise((resolve, reject) => {
       let w = null;
       try { if (location.protocol !== 'file:') w = new Worker('js/argon2-worker.js'); } catch (e) { w = null; }
-      const mainThread = () => setTimeout(() => {
-        try { resolve(LMPCrypto.argon2(Object.assign({}, job, { onProgress: progressCb || undefined }))); } catch (e) { reject(e); }
+      const mainThread = () => setTimeout(async () => {
+        try {
+          if (window.hashwasm && typeof WebAssembly !== 'undefined') {
+            try {
+              resolve(await window.hashwasm[job.type === 'd' ? 'argon2d' : 'argon2id']({ password: job.password, salt: job.salt, parallelism: job.parallelism,
+                iterations: job.iterations, memorySize: job.memoryKiB, hashLength: job.hashLength, outputType: 'binary' }));
+              return;
+            } catch (e) { /* si passa all'implementazione JavaScript */ }
+          }
+          resolve(LMPCrypto.argon2(Object.assign({}, job, { onProgress: progressCb || undefined })));
+        } catch (e) { reject(e); }
       }, 60);
       if (!w) { mainThread(); return; }
       w.onmessage = (ev) => {
@@ -200,7 +209,10 @@
       window.scrollTo(0, y);
     }
   }
-  function busy(text) { go('busy', { busyText: text }); progressCb = (p) => { const b = document.getElementById('bar'); if (b) b.style.width = Math.round(p * 100) + '%'; }; }
+  function busy(text) {
+    go('busy', { busyText: text });
+    progressCb = (p) => { const b = document.getElementById('bar'); if (b) { b.parentNode.classList.remove('indet'); b.style.width = Math.round(p * 100) + '%'; } };
+  }
 
   const pwField = (id, label, value, opts) => {
     opts = opts || {};
@@ -264,7 +276,8 @@
         .concat(S.db.categories.filter((c) => counts[c] || c === S.cat).map((c) => '<button class="chip' + (S.cat === c ? ' on' : '') + '" data-act="setCatFilter" data-cat="' + esc(c) + '">' + esc(c) + ' (' + (counts[c] || 0) + ')</button>'));
       return '<div class="wrap">' +
         '<div class="top"><div class="brand"><span style="color:var(--blue)">' + I.book(30) + '</span><h1>Le mie password</h1></div>' +
-        '<button class="lockbtn" data-act="lock">' + I.lock() + 'Chiudi</button></div>' +
+        '<div class="row" style="gap:0.35rem"><button class="iconbtn" data-act="goAdvanced" aria-label="Impostazioni" title="Impostazioni">' + I.gear(26) + '</button>' +
+        '<button class="lockbtn" data-act="lock">' + I.lock() + 'Chiudi</button></div></div>' +
         '<div class="search">' + I.search() + '<input id="q" type="search" placeholder="Cerca: Poste, banca, email…" aria-label="Cerca una password" value="' + esc(S.search) + '" autocomplete="off">' +
         '<button class="iconbtn' + (S.search ? '' : ' hidden') + '" id="qclear" data-act="clearSearch" aria-label="Cancella la ricerca">' + I.close() + '</button></div>' +
         '<button class="btn primary block" data-act="goChoose">' + I.plus() + 'AGGIUNGI PASSWORD</button>' +
@@ -273,7 +286,6 @@
         (S.db.entries.length ? '<div class="row between"><span class="muted" style="font-weight:700">Sezioni</span><button class="link" data-act="goCategories">Vedi tutte</button></div><div class="chips">' + chips.join('') + '</div>' : '') +
         '<div id="list">' + listHtml() + '</div>' +
         '<div class="bottombar"><button class="btn" data-act="goPrint">' + I.print(26) + 'STAMPA IL MIO QUADERNO</button><button class="btn" data-act="goBackup">' + I.down() + 'COPIA DI SICUREZZA</button></div>' +
-        '<button class="link settingslink" data-act="goAdvanced">' + I.gear() + 'Impostazioni <span class="opt">(per chi aiuta)</span></button>' +
         '</div>';
     },
 
@@ -432,7 +444,7 @@
         sec('ASPETTO', [row('Dimensione del testo', '<select data-size="1"><option value="l"' + (size === 'l' ? ' selected' : '') + '>Grande</option><option value="xl"' + (size === 'xl' ? ' selected' : '') + '>Molto grande</option></select>'),
           row('Giorno e notte', '<select data-theme-select="1">' + [['auto', 'automatico'], ['light', 'sempre chiaro'], ['dark', 'sempre scuro']].map(([v, l]) => '<option value="' + v + '"' + (theme === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'),
           '<div class="srow"><span class="small muted">«Automatico» segue il telefono o il computer: di giorno chiaro, di notte scuro, quando il dispositivo è impostato così.</span></div>']) +
-        sec('INFORMAZIONI', [row('Versione', '<span>' + VERSION + '</span>'), row('Formato archivio', '<span>KeePass KDBX 4</span>'),
+        sec('INFORMAZIONI', [row('Versione', '<span>' + VERSION + '</span>'), row('Formato archivio', '<span>KeePass KDBX 4</span>'), row('Componenti esterni', '<span class="small">hash-wasm (MIT) · Atkinson Hyperlegible (OFL)</span>'),
           '<div class="srow"><span class="small muted">Il file si apre anche con KeePassXC (PC), KeePassDX (Android) e KeePassium (iPhone).</span></div>',
           '<div class="srow"><span class="small muted">Indirizzo dell\'app: ' + esc(location.href.split('#')[0]) + '</span></div>']) +
         sec('ZONA PERICOLOSA', [row('Cancella il quaderno da questo dispositivo', '<button class="link" style="color:var(--red)" data-act="goWipe">Cancella</button>')]) +
