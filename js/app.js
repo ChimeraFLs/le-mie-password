@@ -1,7 +1,7 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.4.0';
+  const VERSION = '0.4.1';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
@@ -191,6 +191,7 @@
   // ------------------------------------------------------------------ navigazione
   function go(screen, extra) {
     Object.assign(S, { err: '' }, extra || {});
+    if (screen !== 'printDone' && screen !== 'emergency') clearPrint();
     S.screen = screen;
     render(true);
     window.scrollTo(0, 0);
@@ -441,7 +442,7 @@
           row('Promemoria copia', sel('backupDays', [['15', 'ogni 15 giorni'], ['30', 'ogni 30 giorni'], ['60', 'ogni 60 giorni'], ['0', 'mai']])),
           row('Salva archivio (.kdbx)', '<button class="link" data-act="doBackup">Salva</button>'),
           row('Ripristina o importa archivio', '<button class="link" data-act="goRestore">Apri</button>')]) +
-        sec('ASPETTO', [row('Dimensione del testo', '<select data-size="1"><option value="l"' + (size === 'l' ? ' selected' : '') + '>Grande</option><option value="xl"' + (size === 'xl' ? ' selected' : '') + '>Molto grande</option></select>'),
+        sec('ASPETTO', [row('Dimensione del testo', '<select data-size="1"><option value="normal"' + (size === 'normal' ? ' selected' : '') + '>Normale</option><option value="l"' + (size !== 'normal' ? ' selected' : '') + '>Grande</option></select>'),
           row('Giorno e notte', '<select data-theme-select="1">' + [['auto', 'automatico'], ['light', 'sempre chiaro'], ['dark', 'sempre scuro']].map(([v, l]) => '<option value="' + v + '"' + (theme === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'),
           '<div class="srow"><span class="small muted">«Automatico» segue il telefono o il computer: di giorno chiaro, di notte scuro, quando il dispositivo è impostato così.</span></div>']) +
         sec('INFORMAZIONI', [row('Versione', '<span>' + VERSION + '</span>'), row('Formato archivio', '<span>KeePass KDBX 4</span>'), row('Componenti esterni', '<span class="small">hash-wasm (MIT) · Atkinson Hyperlegible (OFL)</span>'),
@@ -633,13 +634,16 @@
       'Conserva questo foglio con i documenti importanti, oppure in una busta chiusa presso una persona di fiducia.');
   }
   /** Il titolo della pagina diventa il nome proposto per il PDF. */
+  /* Il titolo della pagina diventa il nome proposto per il PDF. Resta impostato finché non si
+     esce dalla schermata di stampa: su telefono la finestra di stampa legge il titolo più tardi. */
   let savedTitle = null;
+  const fileSafe = (t) => String(t).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   function printWithTitle(title) {
-    savedTitle = document.title; document.title = title;
-    setTimeout(() => { window.print(); setTimeout(() => { if (savedTitle) { document.title = savedTitle; savedTitle = null; } }, 1000); }, 50);
+    if (savedTitle == null) savedTitle = document.title;
+    document.title = fileSafe(title);
+    setTimeout(() => window.print(), 50);
   }
-  function clearPrint() { $print.innerHTML = ''; if (savedTitle) { document.title = savedTitle; savedTitle = null; } }
-  window.addEventListener('afterprint', () => { if (S.screen !== 'printDone') clearPrint(); });
+  function clearPrint() { $print.innerHTML = ''; if (savedTitle != null) { document.title = savedTitle; savedTitle = null; } }
 
   // ------------------------------------------------------------------ appunti
   let clipTimer = null;
@@ -827,7 +831,7 @@
       const doc = buildPrint(list, pr.pins);
       $print.innerHTML = doc.html;
       go('printDone');
-      printWithTitle('Quaderno password ' + isoDay());
+      printWithTitle('Il mio quaderno delle password - ' + (pr.mode === 'one' && list[0] ? list[0].title + ' - ' : '') + isoDay());
     },
     async printOk() {
       const now = new Date();
@@ -838,7 +842,7 @@
       go('home');
     },
     printRetry: () => { clearPrint(); go('print'); },
-    printEmergency: () => { $print.innerHTML = buildEmergency(); printWithTitle('Foglio di emergenza'); },
+    printEmergency: () => { $print.innerHTML = buildEmergency(); printWithTitle('Foglio di emergenza - Le mie password - ' + isoDay()); },
     async doBackup() {
       setSetting('lastBackup', new Date().toISOString());
       if (!(await persistSafe())) return;
@@ -953,7 +957,7 @@
     if (t.id === 'pcat') { S.pr.cat = t.value; return; }
     if (t.dataset.pick) { S.pr.picked[t.dataset.pick] = t.checked; return; }
     if (t.dataset.themeSelect) { localStorage.setItem('lmp.theme', t.value); applyTheme(); return; }
-    if (t.dataset.size) { localStorage.setItem('lmp.size', t.value); document.documentElement.classList.toggle('xl', t.value === 'xl'); return; }
+    if (t.dataset.size) { localStorage.setItem('lmp.size', t.value); document.documentElement.classList.toggle('normal', t.value === 'normal'); return; }
     if (t.dataset.setting) { setSetting(t.dataset.setting, t.value.trim()); await persistSafe('Impostazione salvata.'); armIdle(); }
   });
   document.addEventListener('keyup', (ev) => {
@@ -997,7 +1001,8 @@
   }
   async function start() {
     applyTheme();
-    document.documentElement.classList.toggle('xl', localStorage.getItem('lmp.size') === 'xl');
+    if (localStorage.getItem('lmp.size') === 'xl') localStorage.setItem('lmp.size', 'l');   // «Molto grande» non c'è più
+    document.documentElement.classList.toggle('normal', localStorage.getItem('lmp.size') === 'normal');
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     try {
       const rec = await Store.get();

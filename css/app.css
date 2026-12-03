@@ -38,7 +38,7 @@ html[data-theme="dark"] {
     color-scheme: dark;
   }
 }
-html.xl { font-size: 21px; }
+html.normal { font-size: 16px; }   /* «Normale»; «Grande» (18px) è la dimensione predefinita */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); }
 body { min-height: 100vh; -webkit-text-size-adjust: 100%; }
