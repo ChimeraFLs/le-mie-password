@@ -40,10 +40,6 @@ per questo l'app propone di stampare un foglio di emergenza.
 | Android | Apri l'indirizzo con Chrome → menu ⋮ → Aggiungi a schermata Home → Installa |
 | Computer | Apri l'indirizzo con Edge o Chrome → Installa app |
 
-## Aggiornare l'app
-
-1. Carica i file della nuova versione sopra i vecchi (Add file → Upload files → Commit changes).
-2. Alla successiva apertura l'app mostra «È disponibile un aggiornamento»: basta toccare AGGIORNA.
 
 I quaderni salvati sui dispositivi non vengono toccati dagli aggiornamenti.
 Chi modifica il codice deve cambiare il numero `VERSION` in `sw.js`, altrimenti i dispositivi
