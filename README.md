@@ -34,11 +34,15 @@ per questo l'app propone di stampare un foglio di emergenza.
 
 ## Il quaderno stampato
 
-- **Nome del file PDF:** `Il mio quaderno delle password - AAAA-MM-GG`, con la data della stampa
+- **L'app crea da sola il PDF** con il pulsante «SCARICA IL PDF»: non serve la finestra di stampa
+  del browser e il risultato è uguale su computer, telefono e tablet. Sul computer il PDF va nella
+  cartella Download; sul telefono si apre «Condividi», da cui si può stampare o salvare.
+  Il PDF si crea anche senza Internet.
+- **Nome del file PDF:** `Il mio quaderno delle password - AAAA-MM-GG.pdf`, con la data della stampa
   (anno-mese-giorno, così i file si mettono in ordine da soli nella cartella).
   Stampando una sola voce il nome contiene anche il servizio, per esempio
-  `Il mio quaderno delle password - Poste Italiane - 2026-12-03`.
-  Il foglio di emergenza si chiama `Foglio di emergenza - Le mie password - AAAA-MM-GG`.
+  `Il mio quaderno delle password - Poste Italiane - 2026-12-03.pdf`.
+  Il foglio di emergenza si chiama `Foglio di emergenza - Le mie password - AAAA-MM-GG.pdf`.
 - **Ogni foglio** ha in alto «Stampato il … alle …» e «RISERVATO», in basso «pag. X di Y»,
   per rimettere in ordine i fogli e sapere quale stampa è la più recente.
 - **Solo il primo foglio** ha la legenda «Come leggere le password».
@@ -48,7 +52,11 @@ per questo l'app propone di stampare un foglio di emergenza.
 - **I PIN** non vengono stampati, a meno di sceglierlo al momento della stampa.
 - **Le voci nuove o modificate** dopo l'ultima stampa sono segnate «Da stampare»
   (si può spegnere nelle impostazioni). La stampa si considera fatta solo dopo aver risposto
-  «Sì» alla domanda «I fogli sono usciti bene?».
+  «Sì» alla domanda «Hai stampato il PDF? I fogli sono usciti bene?».
+- **Dopo la stampa il PDF va cancellato:** non ha una chiave, chiunque lo trovi può leggerlo.
+  L'app lo ricorda ogni volta.
+- **Caratteri che l'app non sa stampare** (per esempio le emoji nelle note) diventano «?»; in una
+  password, sotto la casella c'è anche il codice del carattere, così non si perde nulla.
 - **Le misure della stampa sono fisse** (testo 12 pt, caselle 16 pt): non cambiano con la
   dimensione del testo scelta nell'app (Normale o Grande).
 
@@ -74,7 +82,8 @@ I quaderni salvati sui dispositivi non vengono toccati dagli aggiornamenti.
 | Componente | A cosa serve | Licenza |
 | --- | --- | --- |
 | [hash-wasm](https://github.com/Daninet/hash-wasm) 4.13.0 (solo il modulo Argon2) | Calcolo veloce della chiave con Argon2 | MIT |
-| [Atkinson Hyperlegible Next e Mono](https://www.brailleinstitute.org/freefont/) | Caratteri che distinguono bene 0/O, 1/l/I, 5/S | SIL Open Font License 1.1 |
+| [Atkinson Hyperlegible Next e Mono](https://www.brailleinstitute.org/freefont/) | Caratteri che distinguono bene 0/O, 1/l/I, 5/S (anche dentro il PDF, in `js/pdf-fonts.js`) | SIL Open Font License 1.1 |
+| [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 | Creazione del PDF da stampare (si carica solo quando serve) | MIT (le parti incluse, come pako, hanno la licenza indicata dentro il file) |
 
 I testi delle licenze sono nella cartella `licenses`. Tutti i file sono inclusi nell'app:
 nulla viene scaricato da altri siti.

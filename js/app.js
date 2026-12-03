@@ -1,13 +1,12 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.4.1';
+  const VERSION = '0.4.2';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
   const PIN_EXAMPLES = ['Bancomat', 'SIM del telefono', 'PC di casa – Windows', 'Allarme di casa', 'Cassaforte'];
   const $app = document.getElementById('app');
-  const $print = document.getElementById('print-area');
 
   // ------------------------------------------------------------------ stato
   const S = {
@@ -28,7 +27,7 @@
     back: () => svg('<path d="m15 18-6-6 6-6"/>', 22, ' stroke-width="2.6"'),
     close: () => svg('<path d="M6 6l12 12M18 6 6 18"/>', 22, ' stroke-width="2.6"'),
     print: (s) => svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>', s || 22),
-    down: () => svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/>', 24),
+    down: (s) => svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/>', s || 24),
     up: () => svg('<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M4 7V4h16v3"/>', 22),
     copy: () => svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>', 22),
     eye: () => svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22),
@@ -191,7 +190,6 @@
   // ------------------------------------------------------------------ navigazione
   function go(screen, extra) {
     Object.assign(S, { err: '' }, extra || {});
-    if (screen !== 'printDone' && screen !== 'emergency') clearPrint();
     S.screen = screen;
     render(true);
     window.scrollTo(0, 0);
@@ -252,9 +250,9 @@
     emergency: () => '<div class="wrap">' + (S.fromCreate ? '' : backLink('goAdvanced2', 'Torna alle impostazioni')) +
       (S.fromCreate ? '<p class="okmsg">' + I.check() + 'Il quaderno è pronto.</p>' : '') +
       '<h1>Foglio di emergenza</h1>' +
-      '<p>Stampa questo foglio e <strong>scrivi a mano</strong> la password principale nelle caselle. Poi conservalo con i documenti importanti, oppure in una busta chiusa presso una persona di fiducia.</p>' +
+      '<p>Scarica il PDF, stampalo e <strong>scrivi a mano</strong> la password principale nelle caselle. Poi conservalo con i documenti importanti, oppure in una busta chiusa presso una persona di fiducia.</p>' +
       '<p class="muted">La password non viene stampata: così non resta nella memoria della stampante.</p>' +
-      '<button class="btn primary block" data-act="printEmergency">' + I.print() + 'STAMPA IL FOGLIO DI EMERGENZA</button>' +
+      '<button class="btn primary block" data-act="printEmergency">' + I.print() + 'SCARICA IL FOGLIO DI EMERGENZA (PDF)</button>' +
       '<button class="btn dark block" data-act="goHome">' + (S.fromCreate ? 'Lo farò dopo: apri il quaderno' : 'Fatto') + '</button></div>',
 
     locked: () => '<div class="wrap" style="padding-top:2.2rem">' +
@@ -385,18 +383,26 @@
         '<label class="choice' + (!pr.pins ? ' on' : '') + '"><input type="radio" name="ppins" value="no"' + (!pr.pins ? ' checked' : '') + '>No</label>' +
         '<label class="choice' + (pr.pins ? ' on' : '') + '"><input type="radio" name="ppins" value="yes"' + (pr.pins ? ' checked' : '') + '>Sì</label></div>' +
         '<p class="small muted">Consigliato «No»: se il foglio finisce vicino al bancomat, chi lo trova può prelevare.</p></fieldset>';
-      h += errBox() + '<button class="btn primary block" data-act="doPrint">' + I.print(26) + 'STAMPA ADESSO</button>' +
-        '<p class="small muted">Nella finestra che si apre puoi scegliere la stampante oppure «Salva come PDF». Il PDF non ha una chiave: dopo averlo stampato, cancellalo.</p>';
+      h += errBox() + '<button class="btn primary block" data-act="doPrint">' + I.down(26) + 'SCARICA IL PDF</button>' +
+        '<p class="small muted">L\'app prepara il PDF con i fogli già pronti (formato A4): aprilo e stampalo. Il PDF non ha una chiave: dopo averlo stampato, cancellalo.</p>';
       const lp = setting('lastPrint');
       if (lp) h += '<p class="note small">Ultima stampa: ' + fmtDate(new Date(lp)) + '.' + (rl.length ? ' Da allora sono cambiate o nuove <strong>' + rl.length + '</strong> voci.' : '') + '</p>';
       return h + '</div>';
     },
 
-    printDone: () => '<div class="wrap" style="padding-top:2rem"><div class="logo" style="background:var(--blue-soft);color:var(--blue)">' + I.print(48) + '</div>' +
-      '<h1 class="center">I fogli sono usciti bene?</h1><p class="center muted">' + (S.pr.printedIds.length === 1 ? 'Controlla che si legga bene.' : 'Controlla che si leggano tutte le ' + S.pr.printedIds.length + ' voci.') + '</p>' +
-      '<button class="btn primary block" data-act="printOk">' + I.check(26) + 'SÌ, LI HO IN MANO</button>' +
-      '<button class="btn dark block" data-act="printRetry">No, riprova a stampare</button>' +
-      '<div class="card stack" style="gap:0.4rem"><strong>Dopo il «Sì»</strong><span class="muted">Le voci stampate non saranno più segnate «Da stampare».</span><span class="muted">Metti i fogli nuovi nel quaderno e cancella a penna le vecchie password.</span></div></div>',
+    printDone: () => {
+      const pr = S.pr, n = pr.printedIds.length;
+      const where = pr.how === 'shared' ? 'Hai scelto dove mandare il PDF' : 'Il PDF è nella cartella <strong>Download</strong>';
+      return '<div class="wrap" style="padding-top:2rem"><div class="logo" style="background:var(--blue-soft);color:var(--blue)">' + I.print(48) + '</div>' +
+        '<h1 class="center">Ora stampa il PDF</h1>' +
+        '<div class="card stack" style="gap:0.4rem"><span>' + where + ':</span><strong style="word-break:break-word">' + esc(pr.fileName || '') + '</strong>' +
+        '<span class="muted">' + pr.pages + (pr.pages === 1 ? ' foglio' : ' fogli') + ' A4 · ' + n + (n === 1 ? ' voce' : ' voci') + '</span></div>' +
+        '<ol style="margin:0;padding-left:1.4rem;line-height:1.5"><li>Apri il PDF e stampalo.</li><li>Controlla che i fogli si leggano bene.</li><li><strong>Cancella il PDF</strong>: non ha una chiave, chiunque lo trovi può leggerlo.</li></ol>' +
+        '<h2 class="center" style="margin-top:0.5rem">Hai stampato il PDF? I fogli sono usciti bene?</h2>' +
+        '<button class="btn primary block" data-act="printOk">' + I.check(26) + 'SÌ, LI HO IN MANO</button>' +
+        '<button class="btn dark block" data-act="printRetry">No, rifai il PDF</button>' +
+        '<div class="card stack" style="gap:0.4rem"><strong>Dopo il «Sì»</strong><span class="muted">Le voci stampate non saranno più segnate «Da stampare».</span><span class="muted">Metti i fogli nuovi nel quaderno e cancella a penna le vecchie password.</span></div></div>';
+    },
 
     backup: () => {
       const lb = setting('lastBackup') ? new Date(setting('lastBackup')) : null;
@@ -555,95 +561,45 @@
     const c = document.getElementById('qclear'); if (c) c.classList.toggle('hidden', !S.search);
   }
 
-  // ------------------------------------------------------------------ stampa
-  /* L'app compone da sola i fogli A4 (una <section class="pp"> per foglio): così ogni foglio
-     ha intestazione con data e ora e il numero «pag. X di Y», con qualunque browser. */
+  // ------------------------------------------------------------------ PDF da stampare
+  /* L'app crea da sola il PDF dei fogli A4 (js/pdf.js, con la libreria jsPDF) e lo scarica con il
+     nome giusto: così non dipende dalla finestra di stampa del browser. Le librerie si caricano
+     solo la prima volta che servono. */
   function printStamp() {
     const d = new Date();
     return fmtDate(d) + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   }
-  function printHead(stamp, info, title) {
-    const owner = setting('owner');
-    return '<div class="p-head"><div><div class="n">' + (title || 'IL QUADERNO DELLE PASSWORD' + (owner ? ' DI ' + esc(owner.toUpperCase()) : '')) + '</div><div class="d">Stampato il ' + stamp + (info ? ' · ' + info : '') + '</div></div><span class="p-res">RISERVATO</span></div>';
+  let pdfReady = null;
+  function loadPdfLib() {
+    if (window.LMPPdf && window.jspdf && window.LMPPdfFonts) return Promise.resolve();
+    if (pdfReady) return pdfReady;
+    const one = (src) => new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = src; sc.onload = res;
+      sc.onerror = () => rej(new Error('Non riesco a caricare ' + src)); document.head.appendChild(sc);
+    });
+    pdfReady = one('js/vendor/jspdf.umd.min.js').then(() => one('js/pdf-fonts.js')).then(() => one('js/pdf.js'))
+      .catch((e) => { pdfReady = null; throw e; });
+    return pdfReady;
   }
-  const printLegend = '<div class="p-legend"><strong>Come leggere le password</strong><div class="row"><span class="row" style="gap:6px"><span class="pc U">A</span>maiuscola: riquadro spesso e sottolineata</span><span class="row" style="gap:6px"><span class="pc">a</span>minuscola</span><span class="row" style="gap:6px"><span class="pc D">7</span>numero: fondo grigio</span><span class="row" style="gap:6px"><span class="pc S">!</span>simbolo: riquadro tratteggiato</span></div>I caratteri sono divisi in gruppi di 4 (numerati se la password è lunga): ricopiali un gruppo alla volta. Sotto i caratteri che si confondono c\'è scritto cosa sono.</div>';
-  function printEntry(e, pins) {
-    let h = '<div class="p-entry"><div class="t">' + esc(e.title) + '</div>';
-    if (e.kind === 'pin') {
-      h += '<span class="k">Codice</span>' + (pins ? boxesHtml(e.password, true) : '<span class="no">non stampato (scelta fatta al momento della stampa)</span>');
-    } else {
-      if (e.url) h += '<span class="k">Sito</span><span class="v">' + esc(e.url.replace(/^https?:\/\//i, '').replace(/\/$/, '')) + '</span>';
-      if (e.username) h += '<span class="k">Nome utente</span><span class="vm">' + esc(e.username) + '</span>';
-      if (e.email) h += '<span class="k">E-mail</span><span class="vm">' + esc(e.email) + '</span>';
-      h += '<span class="k">Password</span>' + boxesHtml(e.password, true);
-      if (e.pin) h += '<span class="k">PIN</span>' + (pins ? boxesHtml(e.pin, true) : '<span class="no">non stampato</span>');
+  const fileSafe = (t) => String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+
+  /** Consegna un file: sul telefono apre «Condividi» (salva, stampa, ecc.), sul computer lo scarica. */
+  async function deliverFile(blob, name, shareTitle) {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    try {
+      const file = new File([blob], name, { type: blob.type });
+      if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: shareTitle });
+        return 'shared';
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'aborted';
     }
-    if (e.notes) h += '<span class="k">Note</span><span class="v" style="white-space:pre-line">' + esc(e.notes) + '</span>';
-    return h + '</div>';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return 'downloaded';
   }
-
-  /** Divide i blocchi in fogli A4 misurandoli davvero, poi aggiunge intestazione e numeri di pagina. */
-  function paginate(blocks, head, footText) {
-    let m = document.getElementById('print-measure');
-    if (!m) { m = document.createElement('div'); m.id = 'print-measure'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
-    const foot = (label) => '<div class="pp-foot"><span>' + footText + '</span><span class="pg">' + label + '</span></div>';
-    m.className = 'pdoc on';
-    m.innerHTML = '<section class="pp">' + head + '<div class="pp-body"></div>' + foot('pag. 88 di 88') + '</section>';
-    const body = m.querySelector('.pp-body');
-    const avail = body.getBoundingClientRect().height - 2;
-    body.innerHTML = blocks.map((b) => '<div class="blk">' + b.html + '</div>').join('');
-    const hs = Array.from(body.children).map((el) => el.getBoundingClientRect().height);
-    const pages = [[]]; let used = 0;
-    blocks.forEach((b, i) => {
-      const cur = pages[pages.length - 1];
-      const need = hs[i] + (b.keepWithNext && i + 1 < blocks.length ? hs[i + 1] : 0);
-      if (cur.length && (b.breakBefore || used + need > avail)) { pages.push([]); used = 0; }
-      pages[pages.length - 1].push(b.html); used += hs[i];
-    });
-    m.innerHTML = ''; m.className = '';
-    const n = pages.length;
-    return '<div class="pdoc">' + pages.map((pg, i) => '<section class="pp">' + head + '<div class="pp-body">' +
-      pg.map((h) => '<div class="blk">' + h + '</div>').join('') + '</div>' + foot('pag. ' + (i + 1) + ' di ' + n) + '</section>').join('') + '</div>';
-  }
-
-  function buildPrint(list, pins) {
-    const stamp = printStamp();
-    const byCat = {}; list.forEach((e) => { (byCat[e.category] = byCat[e.category] || []).push(e); });
-    const cats = S.db.categories.filter((c) => byCat[c]).concat(Object.keys(byCat).filter((c) => S.db.categories.indexOf(c) < 0));
-    cats.forEach((c) => byCat[c].sort((a, b) => a.title.localeCompare(b.title, 'it')));
-    const blocks = [{ html: printLegend }];
-    cats.forEach((c) => {
-      blocks.push({ html: '<h2 class="p-sec">' + esc(c) + '</h2>', keepWithNext: true });
-      byCat[c].forEach((e) => blocks.push({ html: printEntry(e, pins) }));
-    });
-    blocks.push({ html: '<div class="p-write"><strong>Hai cambiato una password? Scrivila qui e aggiornala nell\'app appena puoi.</strong><div class="ln">Servizio <span></span> Nuova password <span style="flex:1.4"></span></div><div class="ln">Servizio <span></span> Nuova password <span style="flex:1.4"></span></div></div>' });
-    const info = list.length + (list.length === 1 ? ' voce' : ' voci') + (pins ? '' : ' · PIN non stampati');
-    return { html: paginate(blocks, printHead(stamp, info), 'Copia di emergenza: custodiscila come i contanti. Non sostituisce la copia di sicurezza digitale.'), stamp: stamp };
-  }
-  function buildEmergency() {
-    const stamp = printStamp();
-    const cells = '<div class="p-cells">' + '<i></i>'.repeat(32) + '</div>';
-    const html = '<div class="p-emerg"><h1>Foglio di emergenza</h1>' +
-      '<p>Questo foglio serve se dimentichi la <strong>password principale</strong> dell\'app «Le mie password». Scrivila a mano, una lettera per casella, in modo chiaro (maiuscole e minuscole come le usi).</p>' + cells +
-      '<p><strong>Dove si trova l\'app:</strong> ' + esc(location.href.split('#')[0]) + '</p>' +
-      '<div class="p-lines"><p><strong>Dove sono le copie di sicurezza</strong> (chiavetta, Google Drive, e-mail…):</p><div></div><div></div></div>' +
-      '<p style="margin-top:14px"><strong>Se il telefono si rompe:</strong> apri l\'app su un nuovo dispositivo → «Ho già una copia: RIPRISTINA» → scegli il file della copia → scrivi la password principale.</p>' +
-      '<p><strong>Se l\'app non fosse più disponibile:</strong> il file della copia si apre gratis con KeePassXC (computer), KeePassDX (Android) o KeePassium (iPhone), usando la stessa password principale.</p>' +
-      '<p style="margin-top:14px">Data: ______________________</p></div>';
-    return paginate([{ html: html }], printHead(stamp, '', 'LE MIE PASSWORD · FOGLIO DI EMERGENZA'),
-      'Conserva questo foglio con i documenti importanti, oppure in una busta chiusa presso una persona di fiducia.');
-  }
-  /** Il titolo della pagina diventa il nome proposto per il PDF. */
-  /* Il titolo della pagina diventa il nome proposto per il PDF. Resta impostato finché non si
-     esce dalla schermata di stampa: su telefono la finestra di stampa legge il titolo più tardi. */
-  let savedTitle = null;
-  const fileSafe = (t) => String(t).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
-  function printWithTitle(title) {
-    if (savedTitle == null) savedTitle = document.title;
-    document.title = fileSafe(title);
-    setTimeout(() => window.print(), 50);
-  }
-  function clearPrint() { $print.innerHTML = ''; if (savedTitle != null) { document.title = savedTitle; savedTitle = null; } }
 
   // ------------------------------------------------------------------ appunti
   let clipTimer = null;
@@ -674,7 +630,7 @@
     if (S.db) S.lockMinutes = setting('autolock');
     if (S.key) S.key.fill(0);
     Object.assign(S, { db: null, key: null, kdf: null, advanced: false, draft: null, mf: null, revealed: false, revealPin: false, copied: null, search: '', cat: null, entryId: null, pr: null });
-    clearTimeout(idleTimer); clearPrint();
+    clearTimeout(idleTimer);
     go(S.bytes ? 'locked' : 'welcome');
   }
 
@@ -819,7 +775,7 @@
       await persistSafe('Eliminata.');
       go('home', { entryId: null });
     },
-    doPrint: () => {
+    async doPrint() {
       const pr = S.pr; let list = [];
       if (pr.mode === 'one') list = [entry(pr.one)].filter(Boolean);
       else if (pr.mode === 'reprint') list = reprintList();
@@ -827,22 +783,40 @@
       else if (pr.mode === 'cat') list = S.db.entries.filter((e) => e.category === pr.cat);
       else if (pr.mode === 'pick') list = S.db.entries.filter((e) => pr.picked[e.uuid]);
       if (!list.length) { S.err = 'Non c\'è niente da stampare con questa scelta.'; return render(); }
-      pr.printedIds = list.map((e) => e.uuid);
-      const doc = buildPrint(list, pr.pins);
-      $print.innerHTML = doc.html;
+      const name = fileSafe('Il mio quaderno delle password - ' + (pr.mode === 'one' && list[0] ? list[0].title + ' - ' : '') + isoDay()) + '.pdf';
+      let out;
+      try {
+        await loadPdfLib();
+        out = window.LMPPdf.notebook({ title: name.replace(/\.pdf$/, ''), list: list, pins: pr.pins, categories: S.db.categories, owner: setting('owner'), stamp: printStamp() });
+      } catch (e) {
+        S.err = 'Non sono riuscito a preparare il PDF. Riprova; se non va, ricarica la pagina.'; return render();
+      }
+      pr.printedIds = list.map((e) => e.uuid); pr.fileName = name; pr.pages = out.pages;
+      const how = await deliverFile(out.blob, name, 'Il mio quaderno delle password');
+      if (how === 'aborted') { toast('PDF non salvato.'); return; }
+      pr.how = how;
       go('printDone');
-      printWithTitle('Il mio quaderno delle password - ' + (pr.mode === 'one' && list[0] ? list[0].title + ' - ' : '') + isoDay());
     },
     async printOk() {
       const now = new Date();
       S.pr.printedIds.forEach((id) => { const e = entry(id); if (e) e.printed = now; });
       setSetting('lastPrint', now.toISOString());
-      clearPrint();
       await persistSafe('Fatto: il quaderno di carta è aggiornato.');
       go('home');
     },
-    printRetry: () => { clearPrint(); go('print'); },
-    printEmergency: () => { $print.innerHTML = buildEmergency(); printWithTitle('Foglio di emergenza - Le mie password - ' + isoDay()); },
+    printRetry: () => go('print'),
+    async printEmergency() {
+      const name = fileSafe('Foglio di emergenza - Le mie password - ' + isoDay()) + '.pdf';
+      try {
+        await loadPdfLib();
+        const out = window.LMPPdf.emergency({ title: name.replace(/\.pdf$/, ''), stamp: printStamp(), address: location.href.split('#')[0] });
+        const how = await deliverFile(out.blob, name, 'Foglio di emergenza');
+        if (how === 'downloaded') toast('PDF salvato nei Download: ' + name);
+        else if (how === 'aborted') toast('PDF non salvato.');
+      } catch (e) {
+        toast('Non sono riuscito a preparare il PDF. Riprova.');
+      }
+    },
     async doBackup() {
       setSetting('lastBackup', new Date().toISOString());
       if (!(await persistSafe())) return;
