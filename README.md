@@ -56,6 +56,9 @@ per questo l'app propone di stampare un foglio di emergenza.
 - **Le voci nuove o modificate** dopo l'ultima stampa sono segnate «Da stampare»
   (si può spegnere nelle impostazioni). La stampa si considera fatta solo dopo aver risposto
   «Sì» alla domanda «Hai stampato il PDF? I fogli sono usciti bene?».
+  Se nel frattempo il quaderno si chiude (per esempio tornando indietro dalla scheda del PDF),
+  la domanda ricompare dopo aver scritto la password principale, fino a 24 ore dopo.
+  Per ricordarsene, il browser conserva solo i codici interni delle voci, nessun nome né password.
 - **Dopo la stampa il PDF va cancellato:** non ha una chiave, chiunque lo trovi può leggerlo.
   L'app lo ricorda ogni volta.
 - **Caratteri che l'app non sa stampare** (per esempio le emoji nelle note) diventano «?»; in una
@@ -77,7 +80,6 @@ e non sostituisce la copia di sicurezza digitale.
 ## Aggiornare l'app
 
 1. Caricati i nuovi file aggiornati, alla successiva apertura l'app mostra «È disponibile un aggiornamento»: basta toccare AGGIORNA.
-
 I quaderni salvati sui dispositivi non vengono toccati dagli aggiornamenti.
 Chi modifica il codice deve cambiare il numero `VERSION` in `sw.js`, altrimenti i dispositivi
 continuano a usare la versione precedente.

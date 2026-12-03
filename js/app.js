@@ -1,7 +1,7 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.4.5';
+  const VERSION = '0.4.6';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
@@ -191,7 +191,7 @@
   function go(screen, extra) {
     Object.assign(S, { err: '' }, extra || {});
     S.screen = screen;
-    if ((screen === 'print' || screen === 'emergency') && isFirefoxAndroid()) loadPdfLib().catch(() => {});
+    if ((screen === 'print' || screen === 'emergency' || screen === 'printDone') && isFirefoxAndroid()) loadPdfLib().catch(() => {});
     render(true);
     window.scrollTo(0, 0);
   }
@@ -394,12 +394,13 @@
     printDone: () => {
       const pr = S.pr, n = pr.printedIds.length;
       const opened = pr.how === 'opened';
-      const where = opened ? 'Il PDF si è aperto in una nuova scheda' : pr.how === 'shared' ? 'Hai scelto dove mandare il PDF' : 'Il PDF è nella cartella <strong>Download</strong>';
+      const where = pr.resumed ? 'Il PDF preparato' : opened ? 'Il PDF si è aperto in una nuova scheda' : pr.how === 'shared' ? 'Hai scelto dove mandare il PDF' : 'Il PDF è nella cartella <strong>Download</strong>';
       const steps = opened
         ? '<li>Nella scheda del PDF tocca il pulsante di <strong>download</strong> per salvarlo, oppure stampalo dal menu di Firefox.</li><li>Controlla che i fogli si leggano bene.</li><li><strong>Cancella il PDF</strong> dai Download: non ha una chiave, chiunque lo trovi può leggerlo.</li>'
         : '<li>Apri il PDF e stampalo.</li><li>Controlla che i fogli si leggano bene.</li><li><strong>Cancella il PDF</strong>: non ha una chiave, chiunque lo trovi può leggerlo.</li>';
       return '<div class="wrap" style="padding-top:2rem"><div class="logo" style="background:var(--blue-soft);color:var(--blue)">' + I.print(48) + '</div>' +
-        '<h1 class="center">Ora stampa il PDF</h1>' +
+        '<h1 class="center">' + (pr.resumed ? 'Hai stampato il PDF?' : 'Ora stampa il PDF') + '</h1>' +
+        (pr.resumed ? '<p class="note">Il quaderno si era chiuso per sicurezza mentre il PDF era aperto. Ecco di nuovo la domanda sui fogli stampati.</p>' : '') +
         '<div class="card stack" style="gap:0.4rem"><span>' + where + ':</span><strong style="word-break:break-word">' + esc(pr.fileName || '') + '</strong>' +
         '<span class="muted">' + pr.pages + (pr.pages === 1 ? ' foglio' : ' fogli') + ' A4 · ' + n + (n === 1 ? ' voce' : ' voci') + '</span></div>' +
         '<ol style="margin:0;padding-left:1.4rem;line-height:1.5">' + steps + '</ol>' +
@@ -603,6 +604,31 @@
     setTimeout(() => URL.revokeObjectURL(url), 30 * 60000);
     return 'opened';
   }
+  /* Stampa in sospeso: se il quaderno si chiude mentre il PDF è aperto in un'altra scheda (o il
+     browser ricarica la pagina), dopo la password l'app ripropone la domanda «I fogli sono usciti
+     bene?». Si salvano solo i codici interni delle voci e la data: nessun nome né password. */
+  const PENDING = 'lmp.pendingPrint';
+  function savePending(pr) {
+    try { localStorage.setItem(PENDING, JSON.stringify({ ids: pr.printedIds, pages: pr.pages, how: pr.how, pins: !!pr.pins, mode: pr.mode, at: new Date().toISOString() })); } catch (e) { /* niente */ }
+  }
+  function clearPending() { try { localStorage.removeItem(PENDING); } catch (e) { /* niente */ } }
+  function takePending() {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch (e) { p = null; }
+    if (!p || !Array.isArray(p.ids) || Date.now() - new Date(p.at).getTime() > 24 * 3600 * 1000) { clearPending(); return null; }
+    const list = p.ids.map((id) => entry(id)).filter(Boolean);
+    if (!list.length) { clearPending(); return null; }
+    const day = String(p.at).slice(0, 10);
+    return {
+      mode: 'all', cat: S.db.categories[0], picked: {}, pins: p.pins, one: null, backTo: 'home', resumed: true,
+      printedIds: list.map((e) => e.uuid), pages: p.pages, how: p.how,
+      fileName: fileSafe('Il mio quaderno delle password - ' + (p.mode === 'one' ? list[0].title + ' - ' : '') + day) + '.pdf'
+    };
+  }
+  function buildNotebook(list, pins, name) {
+    return window.LMPPdf.notebook({ title: name.replace(/\.pdf$/, ''), list: list, pins: pins, categories: S.db.categories, owner: setting('owner'), stamp: printStamp() });
+  }
+
   /** Consegna un file: sul telefono apre «Condividi» (salva, stampa, ecc.), sul computer lo scarica. */
   async function deliverFile(blob, name, shareTitle) {
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -725,7 +751,10 @@
       try {
         const r = await KDBX.open(S.bytes, pw);
         S.db = r.db; S.kdf = r.kdf; S.key = r.transformed; ensureCategories(S.db);
-        armIdle(); go('home');
+        armIdle();
+        const pend = takePending();
+        if (pend) { S.pr = pend; return go('printDone'); }
+        go('home');
       } catch (e) {
         go('locked', { err: e.code === 'password' ? 'Password principale sbagliata. Controlla maiuscole e minuscole e riprova.' : friendlyError(e) });
       }
@@ -811,26 +840,37 @@
       let out;
       try {
         await loadPdfLib();
-        out = window.LMPPdf.notebook({ title: name.replace(/\.pdf$/, ''), list: list, pins: pr.pins, categories: S.db.categories, owner: setting('owner'), stamp: printStamp() });
+        out = buildNotebook(list, pr.pins, name);
       } catch (e) {
         S.err = 'Non sono riuscito a preparare il PDF. Riprova; se non va, ricarica la pagina.'; return render();
       }
-      pr.printedIds = list.map((e) => e.uuid); pr.fileName = name; pr.pages = out.pages; pr.blob = out.blob;
-      const how = isFirefoxAndroid() ? openPdf(out.blob, name) : await deliverFile(out.blob, name, 'Il mio quaderno delle password');
+      pr.printedIds = list.map((e) => e.uuid); pr.fileName = name; pr.pages = out.pages; pr.blob = out.blob; pr.resumed = false;
+      if (isFirefoxAndroid()) { pr.how = 'opened'; savePending(pr); openPdf(out.blob, name); return go('printDone'); }
+      const how = await deliverFile(out.blob, name, 'Il mio quaderno delle password');
       if (how === 'aborted') { toast('PDF non salvato.'); return; }
-      pr.how = how;
+      pr.how = how; savePending(pr);
       go('printDone');
     },
     async printOk() {
       const now = new Date();
       S.pr.printedIds.forEach((id) => { const e = entry(id); if (e) e.printed = now; });
       setSetting('lastPrint', now.toISOString());
-      S.pr.blob = null;
+      S.pr.blob = null; clearPending();
       await persistSafe('Fatto: il quaderno di carta è aggiornato.');
       go('home');
     },
-    printRetry: () => { S.pr.blob = null; go('print'); },
-    printOpen: () => { if (S.pr.blob) openPdf(S.pr.blob, S.pr.fileName); },
+    printRetry: () => { S.pr.blob = null; clearPending(); go('print'); },
+    async printOpen() {
+      const pr = S.pr;
+      if (!pr.blob) {           // il quaderno si era chiuso: il PDF si rifà con le stesse voci
+        try {
+          await loadPdfLib();
+          const list = pr.printedIds.map((id) => entry(id)).filter(Boolean);
+          pr.blob = buildNotebook(list, pr.pins, pr.fileName).blob;
+        } catch (e) { return toast('Non sono riuscito a preparare il PDF. Riprova.'); }
+      }
+      openPdf(pr.blob, pr.fileName);
+    },
     async printEmergency() {
       const name = fileSafe('Foglio di emergenza - Le mie password - ' + isoDay()) + '.pdf';
       try {
@@ -915,7 +955,7 @@
     },
     async doWipe() {
       if (val('wipeword').trim().toUpperCase() !== 'CANCELLA') return go('wipe', { err: 'Scrivi CANCELLA per confermare.' });
-      await Store.clear();
+      await Store.clear(); clearPending();
       S.bytes = null; S.advanced = false;
       lock();
       toast('Quaderno cancellato da questo dispositivo.');
