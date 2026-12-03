@@ -1,7 +1,7 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.4.2';
+  const VERSION = '0.4.3';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
@@ -595,9 +595,13 @@
     } catch (e) {
       if (e && e.name === 'AbortError') return 'aborted';
     }
+    /* Il file viene passato al browser come «dati da salvare» e non come PDF: così Firefox lo salva
+       nei Download invece di aprire una scheda vuota (about:blank) con il suo lettore di PDF. */
+    const data = new Blob([blob], { type: 'application/octet-stream' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    a.href = URL.createObjectURL(data); a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 60000);
     return 'downloaded';
   }
 
