@@ -73,6 +73,8 @@ p { margin: 0; line-height: 1.45; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .link { background: none; border: 0; color: var(--blue); font-weight: 700; font-size: 1.05rem; min-height: 2.7rem; padding: 0; display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; }
 .iconbtn { width: 2.7rem; height: 2.7rem; border-radius: 0.7rem; border: 0; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.settingslink { align-self: center; color: var(--muted2); font-size: 1rem; margin-top: 0.3rem; }
+.settingslink .opt { color: var(--muted); }
 .lockbtn { min-height: 2.7rem; padding: 0 0.8rem; border-radius: 0.7rem; border: 2px solid var(--ink); background: transparent; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem; }
 
 /* campi */
@@ -183,47 +185,53 @@ textarea.field { padding: 0.7rem 0.9rem; min-height: 5.5rem; resize: vertical; l
 }
 
 /* ================= STAMPA ================= */
+/* L'app compone i fogli A4 (section.pp): ogni foglio ha intestazione con data e ora e «pag. X di Y». */
 #print-area { display: none; }
+#print-measure { display: none; }
+#print-measure.on { display: block; position: absolute; left: -10000px; top: 0; visibility: hidden; }
+.pdoc { color: #111; background: #fff; font-family: var(--font); font-size: 12pt; line-height: 1.3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pp { width: 210mm; height: 296mm; padding: 12mm 14mm 9mm; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #fff; break-after: page; page-break-after: always; }
+.pp:last-child { break-after: auto; page-break-after: auto; }
+.pp-body { flex: 1; min-height: 0; }
+.blk { display: flow-root; }
+.pp-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-top: 1px solid #999; padding-top: 5px; font-size: 9.5pt; color: #333; }
+.pp-foot .pg { font-size: 12pt; font-weight: 700; color: #111; white-space: nowrap; }
+.pdoc .p-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+.pdoc .p-head .n { font-weight: 700; letter-spacing: 0.05em; font-size: 11pt; }
+.pdoc .p-head .d { font-size: 10pt; color: #333; }
+.pdoc .p-res { border: 2px solid #111; padding: 2px 8px; border-radius: 3px; font-weight: 700; font-size: 10pt; }
+.pdoc .p-legend { border: 1px solid #888; border-radius: 5px; padding: 8px 10px; margin-bottom: 12px; font-size: 10pt; }
+.pdoc .p-legend .row { gap: 16px; flex-wrap: wrap; margin: 5px 0; }
+.pdoc .p-sec { font-size: 18pt; margin: 10px 0 8px; }
+.pdoc .p-entry { border: 1.5px solid #111; border-radius: 5px; padding: 9px 12px; margin-bottom: 10px;
+  display: grid; grid-template-columns: 30mm minmax(0, 1fr); column-gap: 10px; row-gap: 6px; align-items: baseline; }
+.pdoc .p-entry .t { grid-column: 1 / -1; font-size: 15pt; font-weight: 700; }
+.pdoc .p-entry .k { font-size: 10pt; color: #333; }
+.pdoc .p-entry .v { font-size: 12.5pt; word-break: break-word; }
+.pdoc .p-entry .vm { font-family: var(--mono); font-size: 13pt; word-break: break-all; }
+.pdoc .p-entry .no { font-style: italic; color: #333; font-size: 11pt; }
+.pdoc .pc-boxes { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.pdoc .pc-boxes.numbered { display: grid; grid-template-columns: repeat(auto-fill, calc(4 * 7.6mm + 6px)); }
+.pdoc .pc-g { display: flex; gap: 2px; }
+.pdoc .pc-boxes.tags .pc-g { padding-bottom: 14px; }
+.pdoc .pc-gw { display: flex; flex-direction: column; gap: 1px; }
+.pdoc .pc-gn { font-size: 8pt; font-weight: 700; line-height: 1; }
+.pdoc .pc { position: relative; width: 7.6mm; height: 10mm; border: 1px solid #777; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 16pt; font-weight: 700; color: #111; }
+.pdoc .pc.U { border: 2px solid #111; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.pdoc .pc.D { background: #D2D2D2; }
+.pdoc .pc.S { border: 2px dashed #111; }
+.pdoc .pc .lab { position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); font-family: var(--font); font-size: 8pt; font-weight: 700; white-space: nowrap; }
+.pdoc .p-write { border: 1.5px dashed #555; border-radius: 5px; padding: 10px 12px; margin-top: 4px; font-size: 11pt; }
+.pdoc .p-write .ln { display: flex; gap: 10px; margin-top: 14px; color: #333; }
+.pdoc .p-write .ln span { flex: 1; border-bottom: 1px solid #555; }
+.pdoc .p-emerg h1 { font-size: 22pt; margin: 4px 0 10px; }
+.pdoc .p-emerg p { margin: 6px 0; font-size: 12.5pt; line-height: 1.45; }
+.pdoc .p-cells { display: grid; grid-template-columns: repeat(16, 9mm); gap: 2px; margin: 8px 0 18px; }
+.pdoc .p-cells i { height: 12mm; border: 1px solid #555; }
+.pdoc .p-lines div { border-bottom: 1px solid #555; height: 12mm; }
 @media print {
-  @page { size: A4; margin: 14mm 14mm 16mm; }
-  html, body { background: #fff !important; }
-  #app, #toast, #update { display: none !important; }
-  #print-area { display: block; color: #111; font-family: var(--font); font-size: 12pt; }
-  .p-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
-  .p-head .n { font-weight: 700; letter-spacing: 0.05em; font-size: 11pt; }
-  .p-head .d { font-size: 10pt; color: #333; }
-  .p-res { border: 2px solid #111; padding: 2px 8px; border-radius: 3px; font-weight: 700; font-size: 10pt; }
-  .p-legend { border: 1px solid #888; border-radius: 5px; padding: 8px 10px; margin-bottom: 12px; font-size: 10pt; break-inside: avoid; }
-  .p-legend .row { gap: 16px; flex-wrap: wrap; margin: 5px 0; }
-  .p-index { break-after: page; }
-  .p-index h1 { font-size: 20pt; margin: 6px 0 10px; }
-  .p-index li { font-size: 12pt; margin: 3px 0; }
-  .p-sec { font-size: 18pt; margin: 14px 0 8px; break-after: avoid; }
-  .p-sec.newpage { break-before: page; }
-  .p-entry { border: 1.5px solid #111; border-radius: 5px; padding: 9px 12px; margin-bottom: 10px; break-inside: avoid;
-    display: grid; grid-template-columns: 30mm minmax(0, 1fr); column-gap: 10px; row-gap: 6px; align-items: baseline; }
-  .p-entry .t { grid-column: 1 / -1; font-size: 15pt; font-weight: 700; }
-  .p-entry .k { font-size: 10pt; color: #333; }
-  .p-entry .v { font-size: 12.5pt; word-break: break-word; }
-  .p-entry .vm { font-family: var(--mono); font-size: 13pt; word-break: break-all; }
-  .p-entry .no { font-style: italic; color: #333; font-size: 11pt; }
-  .pc-boxes { display: flex; flex-wrap: wrap; gap: 6px 10px; }
-  .pc-g { display: flex; gap: 2px; }
-  .pc-boxes.tags .pc-g { padding-bottom: 14px; }
-  .pc-gw { display: flex; flex-direction: column; gap: 1px; }
-  .pc-gn { font-size: 8pt; font-weight: 700; line-height: 1; }
-  .pc { position: relative; width: 7.6mm; height: 10mm; border: 1px solid #777; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 16pt; font-weight: 700; color: #111; }
-  .pc.U { border: 2px solid #111; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  .pc.D { background: #D2D2D2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .pc.S { border: 2px dashed #111; }
-  .pc .lab { position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); font-family: var(--font); font-size: 8pt; font-weight: 700; white-space: nowrap; }
-  .p-write { border: 1.5px dashed #555; border-radius: 5px; padding: 10px 12px; margin-top: 12px; break-inside: avoid; font-size: 11pt; }
-  .p-write .ln { display: flex; gap: 10px; margin-top: 14px; color: #333; }
-  .p-write .ln span { flex: 1; border-bottom: 1px solid #555; }
-  .p-foot { margin-top: 14px; border-top: 1px solid #999; padding-top: 6px; font-size: 9.5pt; color: #333; }
-  .p-emerg h1 { font-size: 22pt; margin: 4px 0 10px; }
-  .p-emerg p { margin: 6px 0; font-size: 12.5pt; line-height: 1.45; }
-  .p-cells { display: grid; grid-template-columns: repeat(16, 9mm); gap: 2px; margin: 8px 0 18px; }
-  .p-cells i { height: 12mm; border: 1px solid #555; }
-  .p-lines div { border-bottom: 1px solid #555; height: 12mm; }
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; margin: 0 !important; }
+  #app, #toast, #update, #print-measure { display: none !important; }
+  #print-area { display: block; }
 }

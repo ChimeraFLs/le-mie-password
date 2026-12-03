@@ -1,7 +1,7 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.3.3 (prototipo)';
+  const VERSION = '0.3.5 (prototipo)';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
@@ -13,14 +13,14 @@
   const S = {
     screen: 'loading', bytes: null, db: null, kdf: null, key: null,
     search: '', cat: null, entryId: null, revealed: false, revealPin: false, copied: null,
-    draft: null, showEditPw: true, err: '', pr: null, restoreFile: null, fromCreate: false, newCat: false
+    draft: null, showEditPw: true, err: '', mf: null, pr: null, restoreFile: null, fromCreate: false, newCat: false
   };
 
   // ------------------------------------------------------------------ icone
   const svg = (d, size, extra) => '<svg width="' + (size || 22) + '" height="' + (size || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + d + '</svg>';
   const I = {
     book: (s) => svg('<path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M5 18a3 3 0 0 1 3-3h11"/><path d="M9 7h6"/>', s),
-    gear: () => svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', 24),
+    gear: (s) => svg('<path d="M19.04 9.14 L21.98 9.87 L21.98 14.13 L19.04 14.86 L19.00 14.95 L20.56 17.55 L17.55 20.56 L14.95 19.00 L14.86 19.04 L14.13 21.98 L9.87 21.98 L9.14 19.04 L9.05 19.00 L6.45 20.56 L3.44 17.55 L5.00 14.95 L4.96 14.86 L2.02 14.13 L2.02 9.87 L4.96 9.14 L5.00 9.05 L3.44 6.45 L6.45 3.44 L9.05 5.00 L9.14 4.96 L9.87 2.02 L14.13 2.02 L14.86 4.96 L14.95 5.00 L17.55 3.44 L20.56 6.45 L19.00 9.05Z"/><circle cx="12" cy="12" r="3.2"/>', s || 22, ' stroke-width="1.8"'),
     lock: () => svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 20),
     search: () => svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 26),
     plus: () => svg('<path d="M12 5v14M5 12h14"/>', 24, ' stroke-width="2.6"'),
@@ -230,10 +230,10 @@
       '<h1>Scegli la password principale</h1>' +
       '<p>È l\'unica password da ricordare: serve ad aprire il quaderno. <strong>Se la perdi, nessuno può recuperarla</strong>: per questo dopo ti aiuto a scriverla su un foglio di emergenza.</p>' +
       '<form class="stack" data-submit="doCreate" autocomplete="off">' +
-      pwField('pw1', 'Password principale', S.sugg || '', { show: !!S.sugg, autofocus: !S.sugg, ac: 'new-password' }) +
-      pwField('pw2', 'Scrivila di nuovo', S.sugg || '', { show: !!S.sugg, ac: 'new-password' }) +
-      '<button type="button" class="btn" data-act="suggestMaster">' + I.refresh() + 'Suggeriscimi una password facile da ricordare</button>' +
-      '<p class="note small">Consiglio: 4 o 5 parole separate da trattini, per esempio cose che vedi in casa (<span class="mono">gatto-pianoforte-mare-tazza</span>). Almeno 10 caratteri.</p>' +
+      pwField('pw1', 'Password principale', S.mf.a, { show: S.mf.show, autofocus: !S.mf.a, ac: 'new-password' }) +
+      pwField('pw2', 'Scrivila di nuovo', S.mf.b, { show: S.mf.show, ac: 'new-password' }) +
+      masterGenHtml() +
+      '<p class="note small">Consiglio: almeno 10 caratteri. Vanno bene 4 o 5 parole separate da trattini, per esempio cose che vedi in casa (<span class="mono">gatto-pianoforte-mare-tazza</span>).</p>' +
       errBox() + '<button class="btn primary block" type="submit">CREA IL QUADERNO</button></form></div>',
 
     emergency: () => '<div class="wrap">' + (S.fromCreate ? '' : backLink('goAdvanced2', 'Torna alle impostazioni')) +
@@ -264,8 +264,7 @@
         .concat(S.db.categories.filter((c) => counts[c] || c === S.cat).map((c) => '<button class="chip' + (S.cat === c ? ' on' : '') + '" data-act="setCatFilter" data-cat="' + esc(c) + '">' + esc(c) + ' (' + (counts[c] || 0) + ')</button>'));
       return '<div class="wrap">' +
         '<div class="top"><div class="brand"><span style="color:var(--blue)">' + I.book(30) + '</span><h1>Le mie password</h1></div>' +
-        '<div class="row" style="gap:0.3rem"><button class="iconbtn" data-act="goAdvanced" aria-label="Impostazioni per chi aiuta">' + I.gear() + '</button>' +
-        '<button class="lockbtn" data-act="lock">' + I.lock() + 'Chiudi</button></div></div>' +
+        '<button class="lockbtn" data-act="lock">' + I.lock() + 'Chiudi</button></div>' +
         '<div class="search">' + I.search() + '<input id="q" type="search" placeholder="Cerca: Poste, banca, email…" aria-label="Cerca una password" value="' + esc(S.search) + '" autocomplete="off">' +
         '<button class="iconbtn' + (S.search ? '' : ' hidden') + '" id="qclear" data-act="clearSearch" aria-label="Cancella la ricerca">' + I.close() + '</button></div>' +
         '<button class="btn primary block" data-act="goChoose">' + I.plus() + 'AGGIUNGI PASSWORD</button>' +
@@ -274,6 +273,7 @@
         (S.db.entries.length ? '<div class="row between"><span class="muted" style="font-weight:700">Sezioni</span><button class="link" data-act="goCategories">Vedi tutte</button></div><div class="chips">' + chips.join('') + '</div>' : '') +
         '<div id="list">' + listHtml() + '</div>' +
         '<div class="bottombar"><button class="btn" data-act="goPrint">' + I.print(26) + 'STAMPA IL MIO QUADERNO</button><button class="btn" data-act="goBackup">' + I.down() + 'COPIA DI SICUREZZA</button></div>' +
+        '<button class="link settingslink" data-act="goAdvanced">' + I.gear() + 'Impostazioni <span class="opt">(per chi aiuta)</span></button>' +
         '</div>';
     },
 
@@ -441,7 +441,8 @@
 
     changePw: () => '<div class="wrap">' + backLink('goAdvanced2', 'Torna alle impostazioni') + '<h1>Nuova password principale</h1>' +
       '<p class="muted">Le copie di sicurezza già fatte continueranno ad aprirsi con la password vecchia. Dopo il cambio, fai una nuova copia e aggiorna il foglio di emergenza.</p>' +
-      '<form class="stack" data-submit="doChangePw">' + pwField('npw1', 'Nuova password principale', '', { autofocus: true, ac: 'new-password' }) + pwField('npw2', 'Scrivila di nuovo', '', { ac: 'new-password' }) +
+      '<form class="stack" data-submit="doChangePw">' + pwField('npw1', 'Nuova password principale', S.mf.a, { show: S.mf.show, autofocus: !S.mf.a, ac: 'new-password' }) + pwField('npw2', 'Scrivila di nuovo', S.mf.b, { show: S.mf.show, ac: 'new-password' }) +
+      masterGenHtml() +
       errBox() + '<button class="btn primary block" type="submit">CAMBIA PASSWORD</button></form></div>',
 
     wipe: () => '<div class="wrap">' + backLink('goAdvanced2', 'Torna alle impostazioni') + '<h1>Cancellare il quaderno da questo dispositivo?</h1>' +
@@ -449,6 +450,26 @@
       '<form class="stack" data-submit="doWipe"><label class="lbl" for="wipeword">Per confermare scrivi CANCELLA</label><input class="field" id="wipeword" autocomplete="off">' + errBox() +
       '<button class="btn danger block" type="submit">Cancella il quaderno</button></form></div>'
   };
+
+  // ------------------------------------------------------------------ generatore della password principale
+  function newMasterForm() { return { a: '', b: '', show: false, open: false, type: 'words', words: 4, length: 16 }; }
+  function masterGenHtml() {
+    const g = S.mf;
+    if (!g.open) return '<button type="button" class="btn" data-act="mgOpen">' + I.refresh() + 'Suggeriscimi una password</button>';
+    const choice = (t, label, ex, sub) => '<label class="choice' + (g.type === t ? ' on' : '') + '"><input type="radio" name="mgtype" value="' + t + '"' + (g.type === t ? ' checked' : '') + '>' +
+      '<span class="stack" style="gap:0.15rem"><span>' + label + '</span><span class="mono small" style="font-weight:400">' + ex + '</span><span class="small muted" style="font-weight:400">' + sub + '</span></span></label>';
+    const stepper = (label, value, act, min, max) => '<div class="row between" style="flex-wrap:wrap"><span class="lbl">' + label + '</span><div class="stepper">' +
+      '<button type="button" data-act="' + act + '" data-d="-1" aria-label="Meno"' + (value <= min ? ' disabled' : '') + '>−</button><output>' + value + '</output>' +
+      '<button type="button" data-act="' + act + '" data-d="1" aria-label="Più"' + (value >= max ? ' disabled' : '') + '>+</button></div></div>';
+    let h = '<div class="gen"><div class="row between"><strong style="font-size:1.1rem">Suggeriscimi una password</strong><button type="button" class="link" data-act="mgClose">Chiudi</button></div>' +
+      choice('words', 'Con parole facili', 'gatto-pianoforte-mare-tazza-27', 'La più facile da ricordare a memoria.') +
+      choice('random', 'Casuale: solo lettere e numeri', 'k7RmxQp9TzW4hNa3', 'Maiuscole, minuscole e numeri, senza simboli e senza caratteri che si confondono. Va scritta sul foglio di emergenza.');
+    h += g.type === 'words' ? stepper('Quante parole?', g.words, 'mgWords', 4, 6) + '<span class="small muted">Minimo 4 parole.</span>'
+      : stepper('Quanti caratteri?', g.length, 'mgLen', 12, 24) + '<span class="small muted">Minimo 12. Consigliati 16.</span>';
+    h += '<button type="button" class="btn primary" data-act="mgMake">' + I.refresh() + (g.made ? 'CREANE UN\'ALTRA' : 'CREA LA PASSWORD') + '</button>';
+    if (g.made && g.a) h += '<p class="small muted">Eccola, carattere per carattere. È già scritta nei due campi qui sopra.</p>' + boxesHtml(g.a);
+    return h + '</div>';
+  }
 
   // ------------------------------------------------------------------ generatore di password
   function genDefaults() {
@@ -522,11 +543,17 @@
   }
 
   // ------------------------------------------------------------------ stampa
-  function printHead(info) {
-    const owner = setting('owner');
-    return '<div class="p-head"><div><div class="n">IL QUADERNO DELLE PASSWORD' + (owner ? ' DI ' + esc(owner.toUpperCase()) : '') + '</div><div class="d">Stampato il ' + fmtDate(new Date()) + (info ? ' · ' + info : '') + '</div></div><span class="p-res">RISERVATO</span></div>';
+  /* L'app compone da sola i fogli A4 (una <section class="pp"> per foglio): così ogni foglio
+     ha intestazione con data e ora e il numero «pag. X di Y», con qualunque browser. */
+  function printStamp() {
+    const d = new Date();
+    return fmtDate(d) + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   }
-  const printLegend = '<div class="p-legend"><strong>Come leggere le password</strong><div class="row"><span class="row" style="gap:6px"><span class="pc U">A</span>maiuscola: riquadro spesso e sottolineata</span><span class="row" style="gap:6px"><span class="pc">a</span>minuscola</span><span class="row" style="gap:6px"><span class="pc D">7</span>numero: fondo grigio</span><span class="row" style="gap:6px"><span class="pc S">!</span>simbolo: riquadro tratteggiato</span></div>I caratteri sono divisi in gruppi di 4: ricopiali un gruppo alla volta. Sotto i caratteri che si confondono c\'è scritto cosa sono.</div>';
+  function printHead(stamp, info, title) {
+    const owner = setting('owner');
+    return '<div class="p-head"><div><div class="n">' + (title || 'IL QUADERNO DELLE PASSWORD' + (owner ? ' DI ' + esc(owner.toUpperCase()) : '')) + '</div><div class="d">Stampato il ' + stamp + (info ? ' · ' + info : '') + '</div></div><span class="p-res">RISERVATO</span></div>';
+  }
+  const printLegend = '<div class="p-legend"><strong>Come leggere le password</strong><div class="row"><span class="row" style="gap:6px"><span class="pc U">A</span>maiuscola: riquadro spesso e sottolineata</span><span class="row" style="gap:6px"><span class="pc">a</span>minuscola</span><span class="row" style="gap:6px"><span class="pc D">7</span>numero: fondo grigio</span><span class="row" style="gap:6px"><span class="pc S">!</span>simbolo: riquadro tratteggiato</span></div>I caratteri sono divisi in gruppi di 4 (numerati se la password è lunga): ricopiali un gruppo alla volta. Sotto i caratteri che si confondono c\'è scritto cosa sono.</div>';
   function printEntry(e, pins) {
     let h = '<div class="p-entry"><div class="t">' + esc(e.title) + '</div>';
     if (e.kind === 'pin') {
@@ -541,34 +568,65 @@
     if (e.notes) h += '<span class="k">Note</span><span class="v" style="white-space:pre-line">' + esc(e.notes) + '</span>';
     return h + '</div>';
   }
+
+  /** Divide i blocchi in fogli A4 misurandoli davvero, poi aggiunge intestazione e numeri di pagina. */
+  function paginate(blocks, head, footText) {
+    let m = document.getElementById('print-measure');
+    if (!m) { m = document.createElement('div'); m.id = 'print-measure'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
+    const foot = (label) => '<div class="pp-foot"><span>' + footText + '</span><span class="pg">' + label + '</span></div>';
+    m.className = 'pdoc on';
+    m.innerHTML = '<section class="pp">' + head + '<div class="pp-body"></div>' + foot('pag. 88 di 88') + '</section>';
+    const body = m.querySelector('.pp-body');
+    const avail = body.getBoundingClientRect().height - 2;
+    body.innerHTML = blocks.map((b) => '<div class="blk">' + b.html + '</div>').join('');
+    const hs = Array.from(body.children).map((el) => el.getBoundingClientRect().height);
+    const pages = [[]]; let used = 0;
+    blocks.forEach((b, i) => {
+      const cur = pages[pages.length - 1];
+      const need = hs[i] + (b.keepWithNext && i + 1 < blocks.length ? hs[i + 1] : 0);
+      if (cur.length && (b.breakBefore || used + need > avail)) { pages.push([]); used = 0; }
+      pages[pages.length - 1].push(b.html); used += hs[i];
+    });
+    m.innerHTML = ''; m.className = '';
+    const n = pages.length;
+    return '<div class="pdoc">' + pages.map((pg, i) => '<section class="pp">' + head + '<div class="pp-body">' +
+      pg.map((h) => '<div class="blk">' + h + '</div>').join('') + '</div>' + foot('pag. ' + (i + 1) + ' di ' + n) + '</section>').join('') + '</div>';
+  }
+
   function buildPrint(list, pins) {
+    const stamp = printStamp();
     const byCat = {}; list.forEach((e) => { (byCat[e.category] = byCat[e.category] || []).push(e); });
     const cats = S.db.categories.filter((c) => byCat[c]).concat(Object.keys(byCat).filter((c) => S.db.categories.indexOf(c) < 0));
     cats.forEach((c) => byCat[c].sort((a, b) => a.title.localeCompare(b.title, 'it')));
-    let h = printHead(list.length + (list.length === 1 ? ' voce' : ' voci') + (pins ? '' : ' · PIN non stampati'));
-    if (cats.length > 1 && list.length > 6) {
-      h += '<div class="p-index"><h1>Indice</h1>' + printLegend + '<ol>' + cats.map((c) => '<li><strong>' + esc(c) + '</strong>: ' + byCat[c].map((e) => esc(e.title)).join(', ') + '</li>').join('') + '</ol></div>';
-      h += printHead('');
-    } else {
-      h += printLegend;
-    }
-    cats.forEach((c) => { h += '<h2 class="p-sec">' + esc(c) + '</h2>' + byCat[c].map((e) => printEntry(e, pins)).join(''); });
-    h += '<div class="p-write"><strong>Hai cambiato una password? Scrivila qui e aggiornala nell\'app appena puoi.</strong><div class="ln">Servizio <span></span> Nuova password <span style="flex:1.4"></span></div><div class="ln">Servizio <span></span> Nuova password <span style="flex:1.4"></span></div></div>';
-    h += '<div class="p-foot">Copia di emergenza: custodiscila come i contanti. Non sostituisce la copia di sicurezza digitale.</div>';
-    return h;
+    const blocks = [{ html: printLegend }];
+    cats.forEach((c) => {
+      blocks.push({ html: '<h2 class="p-sec">' + esc(c) + '</h2>', keepWithNext: true });
+      byCat[c].forEach((e) => blocks.push({ html: printEntry(e, pins) }));
+    });
+    blocks.push({ html: '<div class="p-write"><strong>Hai cambiato una password? Scrivila qui e aggiornala nell\'app appena puoi.</strong><div class="ln">Servizio <span></span> Nuova password <span style="flex:1.4"></span></div><div class="ln">Servizio <span></span> Nuova password <span style="flex:1.4"></span></div></div>' });
+    const info = list.length + (list.length === 1 ? ' voce' : ' voci') + (pins ? '' : ' · PIN non stampati');
+    return { html: paginate(blocks, printHead(stamp, info), 'Copia di emergenza: custodiscila come i contanti. Non sostituisce la copia di sicurezza digitale.'), stamp: stamp };
   }
   function buildEmergency() {
+    const stamp = printStamp();
     const cells = '<div class="p-cells">' + '<i></i>'.repeat(32) + '</div>';
-    return '<div class="p-emerg">' + printHead('') + '<h1>Foglio di emergenza</h1>' +
+    const html = '<div class="p-emerg"><h1>Foglio di emergenza</h1>' +
       '<p>Questo foglio serve se dimentichi la <strong>password principale</strong> dell\'app «Le mie password». Scrivila a mano, una lettera per casella, in modo chiaro (maiuscole e minuscole come le usi).</p>' + cells +
       '<p><strong>Dove si trova l\'app:</strong> ' + esc(location.href.split('#')[0]) + '</p>' +
       '<div class="p-lines"><p><strong>Dove sono le copie di sicurezza</strong> (chiavetta, Google Drive, e-mail…):</p><div></div><div></div></div>' +
       '<p style="margin-top:14px"><strong>Se il telefono si rompe:</strong> apri l\'app su un nuovo dispositivo → «Ho già una copia: RIPRISTINA» → scegli il file della copia → scrivi la password principale.</p>' +
       '<p><strong>Se l\'app non fosse più disponibile:</strong> il file della copia si apre gratis con KeePassXC (computer), KeePassDX (Android) o KeePassium (iPhone), usando la stessa password principale.</p>' +
-      '<p style="margin-top:14px">Data: ______________________</p>' +
-      '<div class="p-foot">Conserva questo foglio con i documenti importanti, oppure in una busta chiusa presso una persona di fiducia. Non tenerlo vicino al computer.</div></div>';
+      '<p style="margin-top:14px">Data: ______________________</p></div>';
+    return paginate([{ html: html }], printHead(stamp, '', 'LE MIE PASSWORD · FOGLIO DI EMERGENZA'),
+      'Conserva questo foglio con i documenti importanti, oppure in una busta chiusa presso una persona di fiducia.');
   }
-  function clearPrint() { $print.innerHTML = ''; }
+  /** Il titolo della pagina diventa il nome proposto per il PDF. */
+  let savedTitle = null;
+  function printWithTitle(title) {
+    savedTitle = document.title; document.title = title;
+    setTimeout(() => { window.print(); setTimeout(() => { if (savedTitle) { document.title = savedTitle; savedTitle = null; } }, 1000); }, 50);
+  }
+  function clearPrint() { $print.innerHTML = ''; if (savedTitle) { document.title = savedTitle; savedTitle = null; } }
   window.addEventListener('afterprint', () => { if (S.screen !== 'printDone') clearPrint(); });
 
   // ------------------------------------------------------------------ appunti
@@ -599,7 +657,7 @@
   function lock() {
     if (S.db) S.lockMinutes = setting('autolock');
     if (S.key) S.key.fill(0);
-    Object.assign(S, { db: null, key: null, kdf: null, advanced: false, draft: null, revealed: false, revealPin: false, copied: null, search: '', cat: null, entryId: null, pr: null });
+    Object.assign(S, { db: null, key: null, kdf: null, advanced: false, draft: null, mf: null, revealed: false, revealPin: false, copied: null, search: '', cat: null, entryId: null, pr: null });
     clearTimeout(idleTimer); clearPrint();
     go(S.bytes ? 'locked' : 'welcome');
   }
@@ -621,7 +679,7 @@
   const A = {
     goWelcome: () => go('welcome'),
     goLocked: () => go('locked'),
-    goCreate: () => go('create', { sugg: '' }),
+    goCreate: () => go('create', { mf: newMasterForm() }),
     goRestore: () => go('restore', { restoreFile: null }),
     goHome: () => go(S.db ? 'home' : (S.bytes ? 'locked' : 'welcome'), { revealed: false, revealPin: false, copied: null }),
     goChoose: () => go('choose'),
@@ -629,22 +687,31 @@
     goBackup: () => go('backup'),
     goAdvanced: () => go('advancedLock'),
     goAdvanced2: () => go(S.advanced ? 'advanced' : 'home'),
-    goChangePw: () => go('changePw'),
+    goChangePw: () => go('changePw', { mf: newMasterForm() }),
     goEmergency: () => go('emergency', { fromCreate: false }),
     goWipe: () => go('wipe'),
     goPrint: () => { S.pr = { mode: reprintList().length ? 'reprint' : 'all', cat: S.db.categories[0], picked: {}, pins: setting('printPins') === 'yes', one: null, backTo: 'home' }; go('print'); },
     printReprint: () => { A.goPrint(); S.pr.mode = 'reprint'; render(); },
     printOne: () => { S.pr = { mode: 'one', one: S.entryId, cat: S.db.categories[0], picked: {}, pins: setting('printPins') === 'yes', backTo: 'entry' }; go('print'); },
-    suggestMaster: () => go('create', { sugg: LMPWords.masterPassword() }),
+    mgOpen: () => { S.mf.open = true; render(); },
+    mgClose: () => { S.mf.open = false; render(); },
+    mgWords: (el) => { S.mf.words = Math.min(6, Math.max(4, S.mf.words + parseInt(el.dataset.d, 10))); render(); },
+    mgLen: (el) => { S.mf.length = Math.min(24, Math.max(12, S.mf.length + 2 * parseInt(el.dataset.d, 10))); render(); },
+    mgMake: () => {
+      const g = S.mf;
+      const pw = g.type === 'words' ? LMPWords.masterPassword(g.words) : LMPWords.randomPassword({ length: g.length, symbols: false, avoidSimilar: true });
+      g.a = pw; g.b = pw; g.show = true; g.made = true; render();
+    },
     togglePw: (el) => {
       const inp = document.getElementById(el.dataset.for);
       const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; el.textContent = show ? 'Nascondi' : 'Mostra';
       if (inp.dataset.f === 'password') { S.showEditPw = show; updatePreview(); }
+      if (S.mf && /^n?pw[12]$/.test(inp.id)) S.mf.show = show;
     },
     async doCreate() {
       const p1 = val('pw1'), p2 = val('pw2');
-      if (p1.length < 10) return go('create', { err: 'La password è troppo corta: usa almeno 10 caratteri (meglio 4 parole con i trattini).', sugg: S.sugg });
-      if (p1 !== p2) return go('create', { err: 'Le due password non sono uguali. Riscrivile con calma.', sugg: S.sugg });
+      if (p1.length < 10) return go('create', { err: 'La password è troppo corta: usa almeno 10 caratteri (meglio 4 parole con i trattini).' });
+      if (p1 !== p2) return go('create', { err: 'Le due password non sono uguali. Riscrivile con calma.' });
       busy('Sto preparando il quaderno…');
       try {
         const k = await KDBX.createKey(p1);
@@ -652,7 +719,7 @@
         S.db = KDBX.emptyDb(DEFAULT_CATS);
         await persist();
         armIdle();
-        go('emergency', { fromCreate: true, sugg: '' });
+        go('emergency', { fromCreate: true, mf: newMasterForm() });
       } catch (e) { go('create', { err: friendlyError(e) }); }
     },
     async doUnlock() {
@@ -745,9 +812,10 @@
       else if (pr.mode === 'pick') list = S.db.entries.filter((e) => pr.picked[e.uuid]);
       if (!list.length) { S.err = 'Non c\'è niente da stampare con questa scelta.'; return render(); }
       pr.printedIds = list.map((e) => e.uuid);
-      $print.innerHTML = buildPrint(list, pr.pins);
+      const doc = buildPrint(list, pr.pins);
+      $print.innerHTML = doc.html;
       go('printDone');
-      setTimeout(() => window.print(), 50);
+      printWithTitle('Quaderno password ' + isoDay());
     },
     async printOk() {
       const now = new Date();
@@ -758,7 +826,7 @@
       go('home');
     },
     printRetry: () => { clearPrint(); go('print'); },
-    printEmergency: () => { $print.innerHTML = buildEmergency(); setTimeout(() => { window.print(); }, 50); },
+    printEmergency: () => { $print.innerHTML = buildEmergency(); printWithTitle('Foglio di emergenza'); },
     async doBackup() {
       setSetting('lastBackup', new Date().toISOString());
       if (!(await persistSafe())) return;
@@ -824,6 +892,7 @@
         if (S.key) S.key.fill(0);
         S.kdf = k.kdf; S.key = k.transformed;
         await persist();
+        S.mf = newMasterForm();
         go('advanced'); toast('Password principale cambiata. Fai una nuova copia di sicurezza e aggiorna il foglio di emergenza.');
       } catch (e) { go('changePw', { err: friendlyError(e) }); }
     },
@@ -858,6 +927,8 @@
   document.addEventListener('input', (ev) => {
     const t = ev.target;
     if (t.id === 'q') { S.search = t.value; updateList(); return; }
+    if (S.mf && (t.id === 'pw1' || t.id === 'npw1')) { S.mf.a = t.value; return; }
+    if (S.mf && (t.id === 'pw2' || t.id === 'npw2')) { S.mf.b = t.value; return; }
     if (t.dataset.f && S.draft) { S.draft[t.dataset.f] = t.value; if (t.dataset.f === 'password') updatePreview(); }
   });
   document.addEventListener('change', async (ev) => {
@@ -866,6 +937,7 @@
     if (t.name === 'pmode') { S.pr.mode = t.value; S.err = ''; return render(); }
     if (t.name === 'ppins') { S.pr.pins = t.value === 'yes'; return render(); }
     if (t.name === 'gtype') { S.gen.type = t.value; return render(); }
+    if (t.name === 'mgtype') { S.mf.type = t.value; return render(); }
     if (t.id === 'pcat') { S.pr.cat = t.value; return; }
     if (t.dataset.pick) { S.pr.picked[t.dataset.pick] = t.checked; return; }
     if (t.dataset.themeSelect) { localStorage.setItem('lmp.theme', t.value); applyTheme(); return; }

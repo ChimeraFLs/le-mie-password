@@ -1,6 +1,6 @@
 /* Le mie password - funzionamento senza Internet.
    Cambia VERSION a ogni aggiornamento: l'app mostrerà «È disponibile un aggiornamento». */
-const VERSION = 'lmp-0.3.3';
+const VERSION = 'lmp-0.3.5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/crypto-core.js', 'js/kdbx.js', 'js/words.js', 'js/app.js', 'js/argon2-worker.js',

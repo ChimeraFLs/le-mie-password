@@ -57,6 +57,11 @@
     }
   }
   /** Proposta di password principale: quattro parole minuscole e un numero. */
-  function masterPassword() { return [words[pick(words.length)], words[pick(words.length)], words[pick(words.length)], words[pick(words.length)], String(10 + pick(90))].join('-'); }
+  function masterPassword(n) {
+    n = Math.min(6, Math.max(4, n || 4));
+    const parts = []; for (let i = 0; i < n; i++) parts.push(words[pick(words.length)]);
+    parts.push(String(10 + pick(90)));
+    return parts.join('-');
+  }
   root.LMPWords = { sitePassword, randomPassword, masterPassword, count: words.length };
 })(typeof self !== 'undefined' ? self : this);
