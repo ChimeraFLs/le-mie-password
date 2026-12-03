@@ -1,7 +1,7 @@
 /* Le mie password - applicazione (prototipo fase 3) */
 (function () {
   'use strict';
-  const VERSION = '0.4.3';
+  const VERSION = '0.4.4';
   const DEFAULT_CATS = ['Banche e pagamenti', 'E-mail', 'Social network', 'Acquisti online', 'Servizi pubblici',
     'Telefonia e utenze', 'Account personali', 'Codici e PIN', 'Altro'];
   const PIN_CAT = 'Codici e PIN';
@@ -401,6 +401,8 @@
         '<h2 class="center" style="margin-top:0.5rem">Hai stampato il PDF? I fogli sono usciti bene?</h2>' +
         '<button class="btn primary block" data-act="printOk">' + I.check(26) + 'SÌ, LI HO IN MANO</button>' +
         '<button class="btn dark block" data-act="printRetry">No, rifai il PDF</button>' +
+        '<div class="card stack" style="gap:0.5rem"><strong>Il PDF non è arrivato?</strong><span class="muted">Aprilo qui: si vede nel browser e da lì puoi stamparlo (menu del browser → Stampa).</span>' +
+        '<button class="btn" data-act="printOpen">' + I.print() + 'APRI IL PDF</button></div>' +
         '<div class="card stack" style="gap:0.4rem"><strong>Dopo il «Sì»</strong><span class="muted">Le voci stampate non saranno più segnate «Da stampare».</span><span class="muted">Metti i fogli nuovi nel quaderno e cancella a penna le vecchie password.</span></div></div>';
     },
 
@@ -583,6 +585,14 @@
   }
   const fileSafe = (t) => String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
 
+  const isFirefoxAndroid = () => /Android/i.test(navigator.userAgent) && /(Firefox|FxiOS|Focus)\//i.test(navigator.userAgent);
+  /** Piano B: apre il PDF nel lettore del browser, da cui si può stampare. */
+  function openPdf(blob) {
+    const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    const w = window.open(url, '_blank');
+    if (!w) location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
+  }
   /** Consegna un file: sul telefono apre «Condividi» (salva, stampa, ecc.), sul computer lo scarica. */
   async function deliverFile(blob, name, shareTitle) {
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -595,8 +605,17 @@
     } catch (e) {
       if (e && e.name === 'AbortError') return 'aborted';
     }
-    /* Il file viene passato al browser come «dati da salvare» e non come PDF: così Firefox lo salva
-       nei Download invece di aprire una scheda vuota (about:blank) con il suo lettore di PDF. */
+    /* Firefox per Android non sa scaricare i file creati dalla pagina (apre una scheda vuota
+       «about:blank» e non salva nulla): a lui il file si consegna «dentro» il collegamento. */
+    if (isFirefoxAndroid()) {
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
+      return 'downloaded';
+    }
+    /* Negli altri browser il file viene passato come «dati da salvare» e non come PDF: così Firefox
+       sul computer lo salva nei Download invece di aprirlo nel suo lettore di PDF. */
     const data = new Blob([blob], { type: 'application/octet-stream' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(data); a.download = name; a.rel = 'noopener'; a.style.display = 'none';
@@ -795,7 +814,7 @@
       } catch (e) {
         S.err = 'Non sono riuscito a preparare il PDF. Riprova; se non va, ricarica la pagina.'; return render();
       }
-      pr.printedIds = list.map((e) => e.uuid); pr.fileName = name; pr.pages = out.pages;
+      pr.printedIds = list.map((e) => e.uuid); pr.fileName = name; pr.pages = out.pages; pr.blob = out.blob;
       const how = await deliverFile(out.blob, name, 'Il mio quaderno delle password');
       if (how === 'aborted') { toast('PDF non salvato.'); return; }
       pr.how = how;
@@ -805,10 +824,12 @@
       const now = new Date();
       S.pr.printedIds.forEach((id) => { const e = entry(id); if (e) e.printed = now; });
       setSetting('lastPrint', now.toISOString());
+      S.pr.blob = null;
       await persistSafe('Fatto: il quaderno di carta è aggiornato.');
       go('home');
     },
-    printRetry: () => go('print'),
+    printRetry: () => { S.pr.blob = null; go('print'); },
+    printOpen: () => { if (S.pr.blob) openPdf(S.pr.blob); },
     async printEmergency() {
       const name = fileSafe('Foglio di emergenza - Le mie password - ' + isoDay()) + '.pdf';
       try {

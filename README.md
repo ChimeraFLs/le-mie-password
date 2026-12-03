@@ -36,7 +36,9 @@ per questo l'app propone di stampare un foglio di emergenza.
 
 - **L'app crea da sola il PDF** con il pulsante «SCARICA IL PDF»: non serve la finestra di stampa
   del browser e il risultato è uguale su computer, telefono e tablet. Sul computer il PDF va nella
-  cartella Download; sul telefono si apre «Condividi», da cui si può stampare o salvare.
+  cartella Download; sul telefono si apre «Condividi», da cui si può stampare o salvare
+  (con Firefox per Android, che non ha «Condividi» per i file, il PDF va nei Download).
+  Se il PDF non arriva, il pulsante «APRI IL PDF» lo mostra nel browser, da cui si può stampare.
   Il PDF si crea anche senza Internet.
 - **Nome del file PDF:** `Il mio quaderno delle password - AAAA-MM-GG.pdf`, con la data della stampa
   (anno-mese-giorno, così i file si mettono in ordine da soli nella cartella).
